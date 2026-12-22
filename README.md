@@ -1,6 +1,8 @@
 # TO:R Save Editor
 
-Version 2026.11.17.2
+Version 2026.12.21
+
+A free, unofficial save editor for Tactics Ogre: Reborn on Windows. It is the save editor built into the [TO:R Editor](https://github.com/ztousignant88/tor-reborn-editor) (**Files → Save Editor…**), packaged on its own: the same page and the same save handling.
 
 ## Install and open
 
@@ -19,7 +21,9 @@ Tactics Ogre Reborn/
     README.md
 ```
 
-The browser opens at `http://127.0.0.1:8650/` or the next available port. This package includes the complete standalone source and the editor modules it needs. The launcher runs the Python source directly. Names, sprites, and icons come from your installed copy of the game.
+The browser opens at `http://127.0.0.1:8650/` or the next available port. This package includes the complete standalone source and the TO:R Editor files it needs. The launcher runs the Python source directly. Names, sprites, and icons come from your installed copy of the game.
+
+To update from an older version, close the save editor and extract the new ZIP over the old `save-editor` folder. Your backups in `save-editor\backups` stay. The old version's `savecodec.py`, `web\app` and `web\index.html` are no longer used; you can delete them.
 
 If you unpack the editor somewhere else, launch it from PowerShell and point it to the game's Data folder.
 
@@ -27,15 +31,26 @@ If you unpack the editor somewhere else, launch it from PowerShell and point it 
 & ".\Start Save Editor.bat" --data "D:\SteamLibrary\steamapps\common\Tactics Ogre Reborn\Data"
 ```
 
-The editor looks for saves under `Documents\My Games\Tactics Ogre Reborn` and opens the most recently used save folder. Check the folder shown in the status bar. To open a different profile or a folder of test copies, add `--saves "D:\Test Saves"` to the launcher command.
+## Where it finds your saves
+
+- **Automatically**, under `Documents\My Games\Tactics Ogre Reborn`. It asks Windows where your Documents folder is, so Documents moved to OneDrive or another drive works too.
+- When more than one profile (account) has saves, choose one in **Profile** at the top.
+- **Save folder…** at the top lets you choose the folder yourself. **Browse…** opens a Windows folder window; if you can't see it, click **Choose your save folder** on the taskbar. You can also paste the folder path and click **Use**. **Use automatic** goes back to finding saves by itself. Your choice is kept in `save-editor\.save-folder.json`.
+- `--saves` on the launcher command overrides both, for example to open a folder of test copies:
+
+```powershell
+& ".\Start Save Editor.bat" --saves "D:\Test Saves"
+```
+
+The status bar shows the folder in use.
 
 ## What it edits
 
 | Area | Fields |
 |---|---|
-| Units | name, class, level, loyalty, luck, element, 7 equipment slots, 4 spells, 4 carried items, 4 equipped skills with rank, the four stored parts of every stat |
-| Roster | duplicate a unit into the next free slot; remove a unit (later units move up) |
-| Inventory | Goth, army name, stock of every equipment piece and item (0–999) |
+| Units | name, class, level, loyalty, luck, element, 7 equipment slots, 4 spells, 4 carried items, 4 equipped skills with rank (spells and skills 5–8 with the Expanded spell and skill slots mod), the four stored parts of every stat |
+| Roster | duplicate a unit into the next free slot; remove a unit (later units move up); export a character to a file and import it into a save |
+| Inventory | Goth, army name, stock of every equipment piece and item (0–999), relic copies, snapshot weapons |
 | Campaign records | Warren Report statistics and Chaos Frame faction reputation |
 | Progression | Shop level, Union Level, Auto-battle and Chariot Tarot unlocks, and rewind limit |
 
@@ -50,6 +65,12 @@ their unique class has its own sprite (Denam as Lord). Everyone else uses the
 class sprite, or the template's when the class has none. Sprites may take a few seconds
 on first load. The portrait field displays the face for reference. The game chooses the portrait from the unit’s sprite.
 
+## Mods and the installed game
+
+- **Expanded spell and skill slots.** This TO:R Editor mod keeps spells and skills 5–8 in the unit. The save editor shows those slots when they hold something, tagged **extra**, and the roster marks the unit **slots 5–8**. When the TO:R Editor is installed beside the save editor (its `editor` folder next to `save-editor`) and the mod is on in the game, **+ Add spell slot** and **+ Add skill slot** add more. Otherwise the save editor treats the mod as off: filled slots still show and stay in the save, and the game ignores them until the mod is on again.
+- **This save**, under the tabs, appears when the open save has something worth knowing: units that use slots 5–8, ids past the end of the installed game's tables, and learned skills past the installed skill table. Such ids come from another project or another modded copy of the game that shares the save folder. **Details** lists them. Saving such a save asks first, and the editor keeps those ids as they are.
+- Names, classes and items come from the installed game's `Data` folder, so from whatever TO:R Editor project is applied to it now.
+
 ## Progression and unlocks
 
 In **Inventory & Goth → Army**, use **Shop level** to change the story tier used by town shops. The range is 0–15. The shop and item still apply their other requirements. Use **Auto-battle (AI control)** and **Chariot Tarot** to set the two unlock flags for this save. **Chariot rewind turns** controls the rewind limit when available. These controls appear on the supported save layout.
@@ -57,14 +78,11 @@ In **Inventory & Goth → Army**, use **Shop level** to change the story tier us
 ## Safety
 
 - Nothing is written until you press **Save** or **Save to slot…**.
-- Saving is refused while `Tactics Ogre Reborn.exe` is running. Saving is
-  also refused if the file changed on disk after it was opened.
+- Saving is refused while `Tactics Ogre Reborn.exe` is running: close the game, then click **Reload**. Saving is also refused if the open save changed on disk after it was opened, or the destination slot changed after the save list was read.
 - The target file (and the source, for Save to slot) is copied to
-  `save-editor/backups/<date-time>/` first. To undo a save, copy that file
-  back.
-- Only the main block (and, if the leader is renamed, the load-menu name) is
-  re-encoded. The thumbnail and other blocks stay byte-identical. The written
-  file is decoded again and compared before the save counts as done.
+  `save-editor/backups/<date-time>/` first. The **Backups** tab lists them. To undo a save, close the game and copy that file back.
+- Only the main block (and the load-menu name, when the leader is renamed or the save goes to another slot) is re-encoded. The thumbnail and other blocks stay byte-identical. The written file is read back and compared before the save counts as done.
+- `--readonly` on the launcher command opens saves without allowing saving.
 
 ## Save layout (main block, 383,896 bytes, version `02010081`)
 
@@ -90,7 +108,9 @@ fields).
 | unit +0x93 | 7 equipment u16: right, left, head, body, arms, feet, accessory | slot types match the items found |
 | unit +0x43 u16 | portrait = FileTable directory 30 id (`object/<name>NN.dat`) | Denam 123 = DenimLord00, Sara 491 = Rouge_f00. Displayed for reference because the game selects the portrait from the unit sprite. |
 | unit +0x8D | bits 0–2 clan, bits 3–4 alignment (1 Lawful, 2 Neutral, 3 Chaotic) | cheat table; alignment values are only ever 1–3 |
-| unit +0xF0 | 4 equipped skills × 6 bytes: id u16, rank u8, pad, xp u16 | slots 5–10 are empty in every save |
+| unit +0xF0 | 4 equipped skills × 6 bytes: id u16, rank u8, pad, xp u16 | the game uses 4; slots 5–10 are empty in unmodded saves |
+| unit +0x108 / +0x120 | skills 5–8 (6 bytes each, as above) / spells 5–8 (u16 item ids): the TO:R Editor's Expanded spell and skill slots mod | read only when the unit has the marker below |
+| unit +0x128 | marker `TO8` 0x01: the unit uses the mod's slots | the game saves these bytes but never reads them; with the mod off in game, they stay in the save |
 | unit +0x1D1 | 800-bit set: skills unlocked by level, across all classes | per the user's in-game knowledge |
 | unit +0x251 | 100 × 8 bytes: rank u8, xp u32 per weapon skill (id = weapon type 1–21) | matches the equipped-skill cache |
 | unit +0x575 + set | u8 level kept per class skill set (class +0x53): the unit keeps that set's skills up to this level in any class (permanent skills, e.g. from Bodysnatch) | confirmed in game: writing 50 at +0x57A gave Denam Rune Fencer (set 5) skills that persisted through class change. Jack keeps Warrior, Terror Knight, Dragoon, Lich, Divine Knight, Juggernaut at 50 |

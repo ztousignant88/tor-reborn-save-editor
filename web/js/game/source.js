@@ -12,7 +12,30 @@ async function check(res) {
   if (res.ok) return res;
   let message = `${res.status} ${res.statusText}`;
   try { message = (await res.json()).error || message; } catch { /* not JSON */ }
+  const changed = /^Project file changed(?: in (.+?))?: (.+)$/.exec(message);
+  if (changed && await acceptChangedProjectFile(changed[1], changed[2])) {
+    throw new Error(`Now using ${changed[2]} as it is on disk. Try that again.`);
+  }
   throw new Error(message);
+}
+
+/**
+ * A project file that differs from the checksum in project.json (copied in by hand, edited by
+ * another tool, restored from a backup) can be accepted as it is instead of being a dead end.
+ * One question per file, however many requests hit it at once.
+ */
+const acceptPrompts = new Map();
+function acceptChangedProjectFile(project, path) {
+  const key = `${project ?? ''}|${path}`;
+  if (!acceptPrompts.has(key)) {
+    acceptPrompts.set(key, (async () => {
+      const where = project ? `the project "${project}"` : 'the open project';
+      if (!confirm(`${path} in ${where} was changed outside the editor since the project last saved it.\n\nOK: use the file as it is now on disk.\nCancel: stop here and leave everything as it is.`)) return false;
+      const res = await fetch('/api/project/accept-file', { method: 'POST', headers: { ...HEADERS, 'Content-Type': 'application/json' }, body: JSON.stringify({ project: project ?? null, path }) });
+      return res.ok;
+    })().finally(() => setTimeout(() => acceptPrompts.delete(key), 2000)));
+  }
+  return acceptPrompts.get(key);
 }
 
 const q = (params) => new URLSearchParams(params).toString();
@@ -37,13 +60,28 @@ export const source = {
     return (await (await check(await fetch(`${readApi}/list?${q({ dir })}`, { headers: HEADERS }))).json()).files;
   },
   /** Read a file relative to Data/. With `max`, only the first bytes are sent. */
-  async read(path, max, track = false) {
+  async read(path, max, track = false, { mapBanners = true } = {}) {
     const params = max ? { path, max } : { path };
+    if (!mapBanners) params.mapBanners = 0;
     const headers = track ? {...HEADERS, 'X-TOR-Track-File': '1'} : HEADERS;
     const res = await check(await fetchRetry(`${readApi}/file?${q(params)}`, { headers }));
     return { bytes: new Uint8Array(await res.arrayBuffer()), size: Number(res.headers.get('X-File-Size')),
       scope: res.headers.get('X-TOR-File-Scope'), revision: res.headers.get('X-TOR-File-Revision'),
       view: res.headers.get('X-TOR-Content-View') };
+  },
+  async readBatch(dir, names) {
+    const res = await check(await fetchRetry(`${readApi}/file-batch?${q({ dir, names: JSON.stringify(names) })}`, { headers: HEADERS }));
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    const end = 4 + new DataView(bytes.buffer).getUint32(0, true);
+    const rows = JSON.parse(new TextDecoder().decode(bytes.subarray(4, end)));
+    let offset = end;
+    const files = new Map(rows.map(row => {
+      const start = offset;
+      offset += row.length;
+      return [row.name, { ...row, bytes: bytes.subarray(start, offset) }];
+    }));
+    if (offset !== bytes.length) throw new Error('Incomplete startup file batch');
+    return files;
   },
   async write(path, bytes, options) {
     const headers = {...HEADERS};
@@ -55,7 +93,13 @@ export const source = {
     } else if (options?.view) {
       headers['X-TOR-Content-View'] = options.view;
     }
-    const res = await fetch(`/api/file?${q({ path })}`, { method: 'POST', headers, body: bytes });
+    let body=bytes;
+    if(options?.visualNames){
+      const info=new TextEncoder().encode(JSON.stringify(options.visualNames));
+      headers['X-TOR-Visual-Info-Bytes']=String(info.length);
+      body=new Blob([info,bytes]);
+    }
+    const res = await fetch(`/api/file?${q({ path })}`, { method: 'POST', headers, body });
     if (options && res.status === 409) {
       const conflict = await res.json();
       if (conflict.overwrite) return conflict;
@@ -91,6 +135,11 @@ export const source = {
   async menuMods() {
     return (await check(await fetch('/api/menu-mods',{headers:HEADERS}))).json();
   },
+  async mapBackdrops(update) {
+    const options = update ? { method: 'POST', headers: {...HEADERS, 'Content-Type': 'application/json'},
+      body: JSON.stringify(update) } : {headers: HEADERS};
+    return (await check(await fetch('/api/map-backdrops', options))).json();
+  },
   async exportClassChange(project) {
     return (await check(await fetch(`/api/project/export-class-change?${q({project})}`, {headers:HEADERS}))).blob();
   },
@@ -105,6 +154,10 @@ export const source = {
   },
   async backups() {
     return (await (await check(await fetch('/api/backups', { headers: HEADERS }))).json()).files;
+  },
+  /** The editor's menu loader left in the game by an earlier editor install this folder has no record of. */
+  async leftoverLoader() {
+    return (await (await check(await fetch('/api/backups', { headers: HEADERS }))).json()).loader ?? [];
   },
   async restore() {
     return (await check(await fetch('/api/restore', { method: 'POST', headers: HEADERS }))).json();
@@ -123,6 +176,17 @@ export const source = {
     return (await check(res)).json();
   },
 };
+
+/** Batch the small startup reads. Fall back per file if a batch or individual entry is unavailable. */
+export async function loadStartupFiles(dir, files, load) {
+  const batches = [];
+  for (let start = 0; start < files.length; start += 96) batches.push(files.slice(start, start + 96));
+  const results = await mapLimit(batches, 2, async batch => {
+    const loaded = await source.readBatch(dir, batch.map(f => f.name)).catch(() => new Map());
+    return mapLimit(batch, 6, f => load(f, loaded.get(f.name)));
+  });
+  return results.flat();
+}
 
 /** Run `fn` over `items` with at most `limit` in flight. */
 export async function mapLimit(items, limit, fn) {

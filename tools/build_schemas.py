@@ -8,6 +8,8 @@ from the community's Nightmare modules. Usage:
 import json, re, sys
 from pathlib import Path
 
+from apply_schema_findings import apply as apply_findings
+
 def json5(text):
     text = re.sub(r'^\s*//.*$', '', text, flags=re.M)
     out, i = [], 0
@@ -88,7 +90,7 @@ if __name__ == '__main__':
     for name, key, title in [('battle_class', 'class', 'Classes'), ('battle_armament', 'armament', 'Equipment'),
                              ('battle_commodity', 'commodity', 'Items'), ('battle_effect', 'effect', 'Spells & abilities'),
                              ('battle_unit_template', 'template', 'Characters'), ('menu_shop', 'shop', 'Shops')]:
-        s = convert(mod_dir, name, key, title)
+        s = apply_findings(convert(mod_dir, name, key, title))  # traced meanings: schema_findings.json
         (out / f'{key}.json').write_text(json.dumps(s, ensure_ascii=False, indent=1), encoding='utf-8')
         print(key, 'groups', len(s['groups']), 'fields', sum(len(g['fields']) for g in s['groups']))
     # spell (effect) sets: battle data 51, a row per set entry, a byte per set; skills: battle data 25, bytes 0x10-0x4F

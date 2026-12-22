@@ -393,7 +393,7 @@
     },
     {
      "key": "exceed_range",
-     "label": "Exceed Range",
+     "label": "Can Exceed Maximum Range",
      "offset": 16,
      "size": 1,
      "type": "enum",
@@ -406,15 +406,18 @@
        1,
        "Yes"
       ]
-     ]
+     ],
+     "notes": "The weapon can hit beyond its maximum range when the shot allows it. Set on bows.",
+     "confidence": "confirmed"
     },
     {
      "key": "arc_throw_flags",
-     "label": "Arc/Throw Flags",
+     "label": "Throw Arc (Likely)",
      "offset": 97,
      "size": 1,
-     "notes": "There was a lot more Thrown stuff back in LUCT, so this isn't much used so I'm not sure if this is a Type or Flag value.nIt may also be non-functional, as there was an additional Throwing-related Type/Flag field that has been overwritten in Reborn.",
-     "type": "uint"
+     "notes": "Flight arc used for thrown weapons. Only the Throwing Dagger sets it.",
+     "type": "uint",
+     "confidence": "likely"
     }
    ]
   },
@@ -1823,11 +1826,13 @@
     },
     {
      "key": "unused_passive_skill",
-     "label": "<unused> Passive Skill",
+     "label": "Passive Skill (second slot)",
      "offset": 71,
      "size": 2,
      "type": "uint",
-     "ref": "skill"
+     "ref": "skill",
+     "notes": "The game still checks this skill as well as Battle Ability, so one item can carry two. Bytes 0x47-0x48: the Second granted skill loader fix reads it as a 16-bit skill number (0x48 is zero in every stock row). No stock item uses it. Confirmed in game 2026-12-14.",
+     "confidence": "confirmed"
     },
     {
      "key": "battle_ability",
@@ -1955,64 +1960,72 @@
      "label": "Resist Earth Element",
      "offset": 59,
      "size": 1,
-     "notes": "Because Element Resist is now Element \"Strength\", field names are rotated to show actual effect.nResist Air Element",
-     "type": "int"
+     "notes": "Reduces Earth damage. It only counts when the wearer's own element is weak or strong against Earth; otherwise it does nothing.",
+     "type": "int",
+     "confidence": "confirmed"
     },
     {
      "key": "resist_lightning_element",
      "label": "Resist Lightning Element",
      "offset": 60,
      "size": 1,
-     "notes": "Resist Earth Element",
-     "type": "int"
+     "notes": "Reduces Lightning damage. It only counts when the wearer's own element is weak or strong against Lightning; otherwise it does nothing.",
+     "type": "int",
+     "confidence": "confirmed"
     },
     {
      "key": "resist_water_element",
      "label": "Resist Water Element",
      "offset": 61,
      "size": 1,
-     "notes": "Resist Lightning Element",
-     "type": "int"
+     "notes": "Reduces Water damage. It only counts when the wearer's own element is weak or strong against Water; otherwise it does nothing.",
+     "type": "int",
+     "confidence": "confirmed"
     },
     {
      "key": "resist_fire_element",
      "label": "Resist Fire Element",
      "offset": 62,
      "size": 1,
-     "notes": "Resist Water Element",
-     "type": "int"
+     "notes": "Reduces Fire damage. It only counts when the wearer's own element is weak or strong against Fire; otherwise it does nothing.",
+     "type": "int",
+     "confidence": "confirmed"
     },
     {
      "key": "resist_ice_element",
      "label": "Resist Ice Element",
      "offset": 63,
      "size": 1,
-     "notes": "Resist Fire Element",
-     "type": "int"
+     "notes": "Reduces Ice damage. It only counts when the wearer's own element is weak or strong against Ice; otherwise it does nothing.",
+     "type": "int",
+     "confidence": "confirmed"
     },
     {
      "key": "resist_air_element",
      "label": "Resist Air Element",
      "offset": 64,
      "size": 1,
-     "notes": "Resist Ice Element",
-     "type": "int"
+     "notes": "Reduces Air damage. It only counts when the wearer's own element is weak or strong against Air; otherwise it does nothing.",
+     "type": "int",
+     "confidence": "confirmed"
     },
     {
      "key": "resist_dark_element",
      "label": "Resist Dark Element",
      "offset": 65,
      "size": 1,
-     "notes": "Resist Light Element",
-     "type": "int"
+     "notes": "Reduces Dark damage. It only counts when the wearer's own element is weak or strong against Dark; otherwise it does nothing.",
+     "type": "int",
+     "confidence": "confirmed"
     },
     {
      "key": "resist_light_element",
      "label": "Resist Light Element",
      "offset": 66,
      "size": 1,
-     "notes": "Resist Dark Element",
-     "type": "int"
+     "notes": "Reduces Light damage. It only counts when the wearer's own element is weak or strong against Light; otherwise it does nothing.",
+     "type": "int",
+     "confidence": "confirmed"
     },
     {
      "key": "resist_human_tribe",
@@ -2274,10 +2287,12 @@
     },
     {
      "key": "ai_cost",
-     "label": "AI Cost",
+     "label": "AI Use Cost (Likely)",
      "offset": 118,
      "size": 1,
-     "type": "uint"
+     "type": "uint",
+     "notes": "Goes into the score the AI gives to using this item.",
+     "confidence": "likely"
     },
     {
      "key": "level_required",
@@ -2406,7 +2421,9 @@
        27,
        "Jewelry"
       ]
-     ]
+     ],
+     "notes": "Picks the curve that scales this equipment when its level is lowered or raised.",
+     "confidence": "confirmed"
     },
     {
      "key": "exclude_from_level_sync_calc",
@@ -2432,11 +2449,12 @@
    "fields": [
     {
      "key": "equip_drop_chance",
-     "label": "Equip Drop Chance",
+     "label": "Equip Drop Chance (out of 255)",
      "offset": 105,
      "size": 1,
-     "notes": "This might be /255 instead of /100.",
-     "type": "uint"
+     "notes": "Chance that a defeated enemy drops this equipped item: 255 = always, 128 = about half, 0 = never.",
+     "type": "uint",
+     "confidence": "confirmed"
     },
     {
      "key": "price",

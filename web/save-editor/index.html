@@ -4,15 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TO:R Save Editor</title>
-<link rel="stylesheet" href="/app/app.css">
+<base href="/">
+<link rel="stylesheet" href="/save-editor/app/app.css">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><h1>TO:R Save Editor</h1><span class="muted">companion to the TO:R Editor</span></div>
+  <div class="brand"><h1>TO:R Save Editor</h1></div>
+  <label id="profile-picker" class="savepick" hidden>Profile
+    <select id="profile-select"></select>
+  </label>
   <label class="savepick">Save
     <select id="save-select" disabled><option>Loading…</option></select>
   </label>
   <button id="reload" title="Read the save list and the open save from disk again">Reload</button>
+  <button id="save-folder" title="Choose the folder the editor reads saves from">Save folder…</button>
   <div class="spacer"></div>
   <span id="dirty" class="dirty" hidden>Unsaved changes</span>
   <button id="revert" disabled>Undo all changes</button>
@@ -26,6 +31,7 @@
     <button role="tab" data-tab="inventory" aria-selected="false">Inventory &amp; Goth</button>
     <button role="tab" data-tab="backups" aria-selected="false">Backups</button>
   </nav>
+  <div id="compat" class="compat" role="note"></div>
   <section id="tab-units" class="tab units-tab">
     <aside class="roster">
       <div class="roster-head"><span id="roster-count" class="muted"></span>
@@ -39,7 +45,7 @@
   <section id="tab-backups" class="tab" hidden></section>
 </main>
 
-<footer class="statusbar"><span id="status">Starting…</span><span id="folder" class="muted"></span></footer>
+<footer class="statusbar"><span id="status" role="status">Starting…</span><span id="folder" class="muted"></span></footer>
 
 <dialog id="copy-dialog">
   <form method="dialog">
@@ -52,6 +58,6 @@
   </form>
 </dialog>
 
-<script type="module" src="/app/main.js"></script>
+<script type="module" src="/save-editor/app/main.js"></script>
 </body>
 </html>

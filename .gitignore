@@ -1,4 +1,5 @@
 /backups/
+/.save-folder.json
 __pycache__/
 *.py[cod]
 *.sav

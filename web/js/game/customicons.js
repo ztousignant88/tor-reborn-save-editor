@@ -21,6 +21,22 @@ export const iconName = (bank, id) => ICON_BANKS[bank].prefix + String(id).padSt
 export const effectBank = type => ['','spell_icon','skill_icon','finishblow_icon'][type];
 export const inventoryIconOffsets = kind => kind === 'armament' ? [0x70, 0x73] : [0x16, 0x18];
 export const isCustomIconId = id => id >= FIRST && id <= LAST;
+export const STOCK_ACTION_ICON_KEYS = { skill_icon: 'effect', spell_icon: 'spell', finishblow_icon: 'finisher' };
+
+export function inventoryIcon(kind, row) {
+  const [id, palette] = inventoryIconOffsets(kind);
+  return [view(row).getUint16(id, true), row[palette]];
+}
+
+export function writeStockInventoryIcon(kind, row, id, palette) {
+  if ((kind !== 'armament' && kind !== 'commodity') || !row[2] ||
+      !Number.isInteger(id) || id < 0 || id >= FIRST ||
+      !Number.isInteger(palette) || palette < 0 || palette > 255) return false;
+  const [offset, color] = inventoryIconOffsets(kind);
+  view(row).setUint16(offset, id, true);
+  row[color] = palette;
+  return true;
+}
 
 function defaultEffectBank(type) {
   if (type >= 22 && type <= 43) return 'finishblow_icon';
@@ -52,12 +68,12 @@ export function writeCustomIcon(kind, row, bank, id) {
   return true;
 }
 
-export async function newIconPlan({ bank, label, png, known = [], tables, progress = () => {} }) {
+export async function newIconPlan({ bank, label, png, donorNames = [], known = [], tables, progress = () => {} }) {
   if (!Object.hasOwn(ICON_BANKS, bank)) throw new Error('Choose the type of icon to add');
   label = label.trim();
   if (!label || label.length > 80) throw new Error('Enter a name for this icon (up to 80 characters)');
   const path = iconArchivePath(bank), spec = ICON_BANKS[bank];
-  const { rgba } = await readRGBAPNG(png, { width: SIZE, height: SIZE });
+  const rgba = png ? (await readRGBAPNG(png, { width: SIZE, height: SIZE })).rgba : null;
   progress('Checking available icon slots…');
   const { bytes } = await source.read(path);
   const assets = scanArt((await unpackArt(bytes)).pack, path).assets;
@@ -70,10 +86,13 @@ export async function newIconPlan({ bank, label, png, known = [], tables, progre
     }
   };
   mark(assets);
+  const donorAssets = [...assets];
   const localized = bank === 'finishblow_icon' ? [] : await Promise.all(LANGUAGES.map(lang => artFiles(spec.category, lang)));
   for (const file of localized.flat().filter(file => file.path !== path)) {
     const { bytes: override } = await source.read(file.path);
-    mark(scanArt((await unpackArt(override)).pack, file.path).assets);
+    const localizedAssets = scanArt((await unpackArt(override)).pack, file.path).assets;
+    mark(localizedAssets);
+    donorAssets.push(...localizedAssets);
   }
   for (const kind of bank === 'itemicon' ? ['armament', 'commodity'] : ['effect']) {
     const table = tables?.[kind];
@@ -84,14 +103,24 @@ export async function newIconPlan({ bank, label, png, known = [], tables, progre
       if (binding?.bank === bank) used.add(binding.id);
     }
   }
-  const donor = assets.find(a => pattern.test(a.name) && a.width === SIZE && a.height === SIZE && a.format === 13
-    && a.raw.length === 4176 && a.raw[18] === 0 && view(a.raw).getUint32(24, true) === 80);
-  if (!donor) throw new Error('This archive has no compatible 64 × 64 native icon');
+  const compatible = a => a.kind === 'texture' && a.width === SIZE && a.height === SIZE && a.format === 13
+    && a.raw.length === 4176 && a.raw[18] === 0 && view(a.raw).getUint32(24, true) === 80;
+  const donor = rgba ? assets.find(a => pattern.test(a.name) && compatible(a)) :
+    donorNames.map(name => donorAssets.find(a => a.name === name && compatible(a))).find(Boolean);
+  if (!donor) throw new Error(rgba ? 'This archive has no compatible 64 × 64 native icon' :
+    'This base entry has no compatible icon. Choose another base or import your own 64 × 64 PNG.');
   let id = FIRST;
   while (used.has(id)) id++;
   if (id > LAST) throw new Error('This icon archive has no free slots');
 
   const name = iconName(bank, id);
+  const icon = { bank, id, label, expectedSHA256: await sha256(bytes) };
+  if (!rgba) {
+    const texture = renameBTX(donor.raw, name);
+    const [after] = scanArt(texture, path).assets;
+    if (after?.name !== name) throw new Error('Copied icon failed verification');
+    return {icon: {...icon, texture}, before: donor, after, files: []};
+  }
   // Force all blocks to be encoded from the PNG. The donor supplies only the native header.
   const original = rgba.slice();
   for (let i = 3; i < original.length; i += 4) original[i] ^= 255;
@@ -123,6 +152,6 @@ export async function newIconPlan({ bank, label, png, known = [], tables, progre
       'Review the preview for colour changes from the game’s BC7 compression.'],
     imported: rgbaAsset(SIZE, SIZE, rgba), after: rgbaAsset(SIZE, SIZE, actual, name),
     files: [],
-    icon: { bank, id, label, texture, expectedSHA256: await sha256(bytes) },
+    icon: { ...icon, texture },
   };
 }

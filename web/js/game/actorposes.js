@@ -37,7 +37,7 @@ export function poseGroup(name) {
   const n = name.toLowerCase();
   if (projectFamilies.has(n)) return projectFamilies.get(n);
   if (n === 'dorgaluaxl') return 24;
-  if (n === 'dorgalua') return 23;
+  if (n === 'dorgalua' || n === 'rodrick') return 23;
   if (n === 'dra_ark') return 2;
   if (n === 'dra_dark') return 3;
   if (n === 'dra_frost') return 4;

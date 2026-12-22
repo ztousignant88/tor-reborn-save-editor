@@ -61,14 +61,43 @@ export function replaceNativeArt(target,donor){
  if(target.format!==donor.format||target.texture.stride!==donor.texture.stride)throw new Error('Texture format/stride does not match');
  return leaf=>{const v=view(leaf),offset=v.getUint32(24,true),out=leaf.slice();if(offset+donor.texture.data.length>out.length)throw new Error('Donor pixels exceed texture');out.set(donor.texture.data,offset);return out;};
 }
-export function patchIndices(leaf,indices,width,height){
- const out=leaf.slice(),v=view(out),t=16+v.getUint32(20,true);if(v.getUint16(t+20,true)!==width||v.getUint16(t+22,true)!==height||indices.length!==width*height)throw new Error('Sprite dimensions changed');
- const bpp=v.getUint16(t+24,true),start=t+v.getUint32(t+8,true);if(![4,8].includes(bpp)||indices.some(n=>n>=(1<<bpp)))throw new Error('Palette index exceeds native bit depth');
- if(bpp===8)out.set(indices,start);else for(let i=0;i<indices.length;i++){const at=start+(i>>1),shift=(i&1)*4;out[at]=(out[at]&~(15<<shift))|(indices[i]<<shift);}return out;
+export function patchIndices(leaf, indices, width, height) {
+ const header = view(leaf);
+ const texture = 16 + header.getUint32(20, true);
+ if (header.getUint16(texture + 20, true) !== width || header.getUint16(texture + 22, true) !== height || indices.length !== width * height)
+  throw new Error('Sprite dimensions changed');
+ const bpp = header.getUint16(texture + 24, true);
+ if (![4, 8].includes(bpp) || indices.some(index => index >= 2 ** bpp))
+  throw new Error('Palette index exceeds native bit depth');
+ const pixelOffset = header.getUint32(texture + 8, true);
+ const start = texture + pixelOffset;
+ const byteCount = Math.ceil(indices.length * bpp / 8);
+ const end = texture + header.getUint32(texture, true);
+ if (byteCount > header.getUint32(texture + 4, true) || start + byteCount > end || end > leaf.length)
+  throw new Error('Truncated indexed texture');
+
+ const out = leaf.slice();
+ if (bpp === 8) out.set(indices, start);
+ else for (let i = 0; i < indices.length; i++) {
+  const at = start + (i >> 1), shift = (i & 1) * 4;
+  out[at] = (out[at] & ~(15 << shift)) | (indices[i] << shift);
+ }
+ if (same(leaf.subarray(start, start + byteCount), out.subarray(start, start + byteCount))) return leaf;
+ if (pixelOffset === 0x30) {
+  // Reborn caches an indexed texture by this 64-bit ID and its palette. Hash the native
+  // layout, packed pixels and draw commands, excluding the old ID, so copies agree.
+  let key = 0xcbf29ce484222325n;
+  const keyOffset = texture + 0x20;
+  for (const part of [out.subarray(texture, keyOffset), out.subarray(keyOffset + 8, end)]) {
+   for (const byte of part) key = BigInt.asUintN(64, (key ^ BigInt(byte)) * 0x100000001b3n);
+  }
+  view(out).setBigUint64(keyOffset, key, true);
+ }
+ return out;
 }
 export async function readIndexedPNG(bytes,expectedPalette,options={}){
  const image=await readRGBAPNG(bytes,options);
  if(image.png.colourType!==3||image.png.bitDepth!==8||image.png.interlaced)throw spritePNGCorrection('This sprite PNG needs its encoding corrected. Convert and preview to use the selected native palette.');
- if(!indexedPaletteMatches(image,expectedPalette))throw spritePNGCorrection('The PNG palette was changed or reordered. Convert and preview to map its colours to the selected native palette.');
+ if(!indexedPaletteMatches(image,expectedPalette,options))throw spritePNGCorrection('The PNG palette was changed or reordered. Convert and preview to map its colours to the selected native palette.');
  return {width:image.width,height:image.height,indices:image.indices};
 }

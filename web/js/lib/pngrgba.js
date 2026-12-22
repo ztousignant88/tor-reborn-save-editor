@@ -32,5 +32,13 @@ export async function readRGBAPNG(bytes,{width:expectedW,height:expectedH}={}){
   }
  }return {width,height,rgba,indices,palette,alpha,png:{colourType:type,bitDepth:depth,interlaced:!!interlace}};
 }
-export function indexedPaletteMatches(image,expected){if(!image.indices||!expected)return false;for(let i=0;i<image.palette.length/3;i++)if(i*4+3>=expected.length||image.palette[i*3]!==expected[i*4]||image.palette[i*3+1]!==expected[i*4+1]||image.palette[i*3+2]!==expected[i*4+2]||(image.alpha?.[i]??255)!==(i===0?0:expected[i*4+3]))return false;return true;}
+export function indexedPaletteMatches(image,expected,{usedSlotsOnly=false}={}){
+ if(!image.indices||!expected)return false;
+ const used=usedSlotsOnly?new Set(image.indices):null;
+ for(let i=0;i<image.palette.length/3;i++){
+  if(used&&!used.has(i))continue;
+  if(i*4+3>=expected.length||image.palette[i*3]!==expected[i*4]||image.palette[i*3+1]!==expected[i*4+1]||image.palette[i*3+2]!==expected[i*4+2]||(image.alpha?.[i]??255)!==(i===0?0:expected[i*4+3]))return false;
+ }
+ return true;
+}
 export function spritePNGCorrection(message){const error=new Error(message);error.code='SPRITE_PNG_CORRECTION';return error;}

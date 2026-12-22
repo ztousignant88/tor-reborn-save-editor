@@ -758,7 +758,9 @@
      "label": "Aura Color",
      "offset": 5,
      "size": 1,
-     "type": "uint"
+     "type": "uint",
+     "notes": "Colour of the aura. Only used when Has Aura is on.",
+     "confidence": "confirmed"
     }
    ]
   },
@@ -935,7 +937,7 @@
     },
     {
      "key": "aura",
-     "label": "Aura",
+     "label": "Has Aura",
      "offset": 17,
      "size": 1,
      "type": "enum",
@@ -948,18 +950,22 @@
        1,
        "Yes"
       ]
-     ]
+     ],
+     "notes": "Shows an aura around the character on the map.",
+     "confidence": "confirmed"
     },
     {
      "key": "weapon_offset",
-     "label": "Weapon Offset?",
+     "label": "Extra Sprite Layer (own sprite) (Partially understood)",
      "offset": 18,
      "size": 1,
-     "type": "uint"
+     "type": "uint",
+     "notes": "Used when the character has its own sprite; otherwise the class setting applies. What it draws is still open: an in-game test showed no visible change.",
+     "confidence": "partial"
     },
     {
      "key": "field_0x13",
-     "label": "? 13 Flag ?",
+     "label": "Idle Without Ready Stance (Likely)",
      "offset": 19,
      "size": 1,
      "type": "enum",
@@ -972,7 +978,9 @@
        1,
        "Yes"
       ]
-     ]
+     ],
+     "notes": "No = idles in animation 20 (ready stance), Yes = animation 0. Set on monsters, ghosts and faeries.",
+     "confidence": "likely"
     },
     {
      "key": "recruitable",
@@ -1191,10 +1199,12 @@
    "fields": [
     {
      "key": "dismiss_quote",
-     "label": "Dismiss Quote?",
+     "label": "Story Character ID",
      "offset": 47,
      "size": 1,
-     "type": "uint"
+     "type": "uint",
+     "notes": "Links the character to their story state (1 = Denam, 2 = Vyce, 3 = Catiua...). Valid IDs are 1-50; 0 = not a story character. The character's shift stone lines use the same numbers up to 40.",
+     "confidence": "confirmed"
     },
     {
      "key": "move_type_override",
@@ -1328,10 +1338,12 @@
     },
     {
      "key": "death_agony",
-     "label": "Death Agony",
+     "label": "Dying Dialogue (Likely)",
      "offset": 54,
      "size": 1,
-     "type": "uint"
+     "type": "uint",
+     "notes": "First row of the dialogue this character has when dying. 0 = none.",
+     "confidence": "likely"
     },
     {
      "key": "unused_37",
@@ -2345,14 +2357,370 @@
     },
     {
      "key": "field_0x3e",
-     "label": "?? 3E ID/Type ?",
+     "label": "Title for Defeating This Unit",
      "offset": 62,
      "size": 1,
-     "type": "uint"
+     "type": "enum",
+     "notes": "The title the player earns for defeating this character.",
+     "options": [
+      [
+       0,
+       "None"
+      ],
+      [
+       1,
+       "Hero of Golyat"
+      ],
+      [
+       2,
+       "Corpse Dancer"
+      ],
+      [
+       3,
+       "Freedom Fighter"
+      ],
+      [
+       4,
+       "Peace Seeker"
+      ],
+      [
+       5,
+       "He Who Fights Alone"
+      ],
+      [
+       6,
+       "The Impassive"
+      ],
+      [
+       7,
+       "Butcher of Golyat"
+      ],
+      [
+       8,
+       "Fallen Hero"
+      ],
+      [
+       9,
+       "The Merciful"
+      ],
+      [
+       10,
+       "The Unfaithful"
+      ],
+      [
+       11,
+       "Man of Proven Worth"
+      ],
+      [
+       12,
+       "Helpful Spirit"
+      ],
+      [
+       13,
+       "The Selfish"
+      ],
+      [
+       14,
+       "Man Among Friends"
+      ],
+      [
+       15,
+       "The Unhearing"
+      ],
+      [
+       16,
+       "Man of Principles"
+      ],
+      [
+       17,
+       "The Hero Returned"
+      ],
+      [
+       18,
+       "Piratebane"
+      ],
+      [
+       19,
+       "Hand of Justice"
+      ],
+      [
+       20,
+       "He Who Shuns Duty"
+      ],
+      [
+       21,
+       "Man of Resolve"
+      ],
+      [
+       22,
+       "Leader of Men"
+      ],
+      [
+       23,
+       "Dark Knight Slayer"
+      ],
+      [
+       24,
+       "Savior of the Dead"
+      ],
+      [
+       25,
+       "Freer of Souls"
+      ],
+      [
+       26,
+       "Slayer of the Dying"
+      ],
+      [
+       27,
+       "Miracle Worker"
+      ],
+      [
+       28,
+       "Defender of Almorica"
+      ],
+      [
+       29,
+       "Man of Deeds"
+      ],
+      [
+       30,
+       "Untarnished Hero"
+      ],
+      [
+       31,
+       "The Unflinching"
+      ],
+      [
+       32,
+       "Arbiter of the Game"
+      ],
+      [
+       33,
+       "He of Open Eyes"
+      ],
+      [
+       34,
+       "Dark Knight Scourge"
+      ],
+      [
+       35,
+       "Man of the Sword"
+      ],
+      [
+       36,
+       "Man of No Illusions"
+      ],
+      [
+       37,
+       "The Conqueror"
+      ],
+      [
+       38,
+       "Destroyer of Galgastan"
+      ],
+      [
+       39,
+       "He Who Walks In Darkness"
+      ],
+      [
+       40,
+       "Southron Liberator"
+      ],
+      [
+       41,
+       "Bloodstained Hero"
+      ],
+      [
+       42,
+       "Man of Peace"
+      ],
+      [
+       43,
+       "Princess Slayer"
+      ],
+      [
+       44,
+       "Tragic Hero"
+      ],
+      [
+       45,
+       "Princess Savior"
+      ],
+      [
+       46,
+       "Bringer of Peace"
+      ],
+      [
+       47,
+       "Bringer of Strife"
+      ],
+      [
+       48,
+       "Bringer of Order"
+      ],
+      [
+       49,
+       "Ruler of Valeria"
+      ],
+      [
+       50,
+       "Grave Robber"
+      ],
+      [
+       51,
+       "He Who Treads Holy Ground"
+      ],
+      [
+       52,
+       "He Who Walks the Deeps"
+      ],
+      [
+       53,
+       "Necromancer Scourge"
+      ],
+      [
+       54,
+       "Dynast-King Slayer"
+      ],
+      [
+       55,
+       "Dark Warlord Slayer"
+      ],
+      [
+       56,
+       "One-eyed Knight Slayer"
+      ],
+      [
+       65,
+       "Slayer of One"
+      ],
+      [
+       66,
+       "Slayer of Two"
+      ],
+      [
+       67,
+       "Slayer of Three"
+      ],
+      [
+       68,
+       "Slayer of Four"
+      ],
+      [
+       69,
+       "Slayer of Five"
+      ],
+      [
+       70,
+       "Slayer of Six"
+      ],
+      [
+       71,
+       "Slayer of Seven"
+      ],
+      [
+       72,
+       "Slayer of Eight"
+      ],
+      [
+       73,
+       "Slayer of Nine"
+      ],
+      [
+       74,
+       "Slayer of Ten"
+      ],
+      [
+       75,
+       "Slayer of Eleven"
+      ],
+      [
+       76,
+       "Slayer of Twelve"
+      ],
+      [
+       77,
+       "Seal Breaker"
+      ],
+      [
+       78,
+       "Slayer of the Necromancer Lord"
+      ],
+      [
+       79,
+       "Slayer of the Sea Witch"
+      ],
+      [
+       80,
+       "Slayer of the Wind Watch"
+      ],
+      [
+       81,
+       "Slayer of the Earth Watch"
+      ],
+      [
+       82,
+       "Slayer of the Lightning Watch"
+      ],
+      [
+       83,
+       "Slayer of the Water Watch"
+      ],
+      [
+       84,
+       "Slayer of the Fire Watch"
+      ],
+      [
+       85,
+       "Slayer of the Ice Watch"
+      ],
+      [
+       86,
+       "The Tragic King"
+      ],
+      [
+       87,
+       "The Blood Bound"
+      ],
+      [
+       88,
+       "Savior of Valeria"
+      ],
+      [
+       89,
+       "Captain of Fate"
+      ],
+      [
+       95,
+       "Hero Among Men"
+      ],
+      [
+       96,
+       "Gifted Warrior"
+      ],
+      [
+       97,
+       "Lord of the Battlefield"
+      ],
+      [
+       98,
+       "Master of Tactics"
+      ],
+      [
+       99,
+       "Concord King Unbloodied"
+      ],
+      [
+       100,
+       "Hero King Unscathed"
+      ]
+     ],
+     "confidence": "confirmed"
     },
     {
      "key": "species",
-     "label": "Species?",
+     "label": "Species (Likely)",
      "offset": 63,
      "size": 1,
      "type": "enum",
@@ -2425,7 +2793,9 @@
        16,
        "Cyclops"
       ]
-     ]
+     ],
+     "notes": "Used to list units of the same species.",
+     "confidence": "likely"
     }
    ]
   },
@@ -22116,10 +22486,12 @@
     },
     {
      "key": "field_0x50",
-     "label": "?? 50 ID/Type ?",
+     "label": "Menu Dialogue Set (Likely)",
      "offset": 80,
      "size": 1,
-     "type": "uint"
+     "type": "uint",
+     "notes": "Picks which set of this character's own menu lines is used.",
+     "confidence": "likely"
     },
     {
      "key": "damage_voice",
@@ -22832,7 +23204,7 @@
     },
     {
      "key": "field_0x52",
-     "label": "? 52 Flag ?",
+     "label": "Speaks Spell Chants",
      "offset": 82,
      "size": 1,
      "type": "enum",
@@ -22845,7 +23217,9 @@
        1,
        "Yes"
       ]
-     ]
+     ],
+     "notes": "Set on the story characters. The class has its own switch for the same thing.",
+     "confidence": "confirmed"
     },
     {
      "key": "limited_skills_type",

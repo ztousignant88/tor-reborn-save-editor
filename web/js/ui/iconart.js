@@ -1,5 +1,5 @@
 import { abilityIcon, itemIcon } from '../game/icons.js';
-import { view } from '../lib/pakd.js';
+import { inventoryIcon } from '../game/customicons.js';
 import { textureCanvas } from './texcanvas.js';
 
 export function missingIcon(scale = 1) {
@@ -19,9 +19,9 @@ export function missingIcon(scale = 1) {
 
 export async function itemArt(kind, row, lang, scale = 0.5) {
   if (!row?.[2]) return missingIcon(scale);
-  const [iconAt, paletteAt] = kind === 'armament' ? [0x70, 0x73] : [0x16, 0x18];
   try {
-    const art = await itemIcon(view(row).getUint16(iconAt, true), row[paletteAt], lang);
+    const [icon, palette] = inventoryIcon(kind, row);
+    const art = await itemIcon(icon, palette, lang);
     const canvas = art.texture && textureCanvas(art.texture, scale);
     if (canvas) {
       if (art.missing) canvas.title = 'Using the game’s unknown-item icon.';

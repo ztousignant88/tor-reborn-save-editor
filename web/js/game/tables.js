@@ -9,6 +9,7 @@ import {customLook} from './customcharacters.js';
 import {source} from './source.js';
 import { AI_ENTRY, AI_ROW, aiLabels } from './aiprofiles.js';
 import {setProjectPoseGroups} from './actorposes.js';
+import {builtinClassGroup} from './classgroups.js';
 
 const TABLES = {
   armament: { entry: 11, rowSize: 152 },
@@ -74,6 +75,7 @@ export class GameTables {
     ]);
     const result = new GameTables(dat, texts, info.customCharacters ?? [], schema.labels ?? {}, info.trapAiProfile);
     result.classRules = rules;
+    result.stockSkillIcons = info.stockSkillIcons;
     result.levelLimit = info.levelCap99Enabled ? 99 : 50;
     return result;
   }
@@ -120,6 +122,7 @@ export class GameTables {
                         builtinClassGroupOverrides: mods.builtinClassGroupOverrides };
     this.levelLimit = mods.value.levelCap99 ? 99 : 50;
     this.trapAiProfile = mods.value.trapAiProfile;
+    this.stockSkillIcons = mods.value.stockSkillIcons;
     this.invalidateLists();
   }
 
@@ -204,7 +207,7 @@ export class GameTables {
     const rules = this.classRules;
     const active = rules?.settings?.specialClassChange;
     const community = active && rules.communityClassGroups?.find((group) => group.templates.includes(templateId));
-    const builtin = active && !community && rules.builtinClassGroups?.find((group) => group.templates.includes(templateId));
+    const builtin = active && !community && builtinClassGroup(rules.builtinClassGroups, rules.builtinClassGroupOverrides, templateId);
     const edits = builtin && rules.builtinClassGroupOverrides?.[builtin.id];
     const templar = active && currentClass >= 81 && currentClass <= 96;
     const permitted = (id) => {

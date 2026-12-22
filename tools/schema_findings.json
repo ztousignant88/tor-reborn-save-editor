@@ -1,0 +1,1969 @@
+{
+ "about": "Field meanings for the Classes (battle data entry 14, 208-byte rows), Spells & abilities (entry 16, 180-byte rows), Characters (entry 23), Skills (entry 25, 102-byte rows), Equipment and Item tables, traced in the Steam 1.0.8.0 game code. build_schemas.py and apply_schema_findings.py apply these to web/data/schemas. 'evidence' gives the code address (RVA in the Steam 1.0.8.0 exe) where the game reads the field; 'confidence' is confirmed (behaviour read directly from the code), likely (code path seen, exact in-game effect inferred) or partial (reader found, meaning still open). Research notes: G:/MonsterTactics/docs/research/class_effect_fields_native_2026-12-02 and table_fields_native_2026-12-03.",
+ "class": [
+  {
+   "key": "hp",
+   "label": "HP Flat Bonus",
+   "confidence": "confirmed",
+   "evidence": "0x352788 in 0x352710",
+   "notes": "Added once whenever the game rebuilds a unit's stats: stat = base + (race growth + class growth) x (level - 1) + this value. Same scale as the Growth field (tenths). Every stock class uses 1."
+  },
+  {
+   "key": "mp",
+   "label": "MP Flat Bonus",
+   "confidence": "confirmed",
+   "evidence": "0x35277e in 0x352710",
+   "notes": "Like HP Flat Bonus, for MP."
+  },
+  {
+   "key": "str",
+   "label": "STR Flat Bonus",
+   "confidence": "confirmed",
+   "evidence": "0x352791 in 0x352710",
+   "notes": "Like HP Flat Bonus, for STR."
+  },
+  {
+   "key": "vit",
+   "label": "VIT Flat Bonus",
+   "confidence": "confirmed",
+   "evidence": "0x35279b in 0x352710",
+   "notes": "Like HP Flat Bonus, for VIT."
+  },
+  {
+   "key": "dex",
+   "label": "DEX Flat Bonus",
+   "confidence": "confirmed",
+   "evidence": "0x3527a5 in 0x352710",
+   "notes": "Like HP Flat Bonus, for DEX."
+  },
+  {
+   "key": "agi",
+   "label": "AGI Flat Bonus",
+   "confidence": "confirmed",
+   "evidence": "0x3527af in 0x352710",
+   "notes": "Like HP Flat Bonus, for AGI."
+  },
+  {
+   "key": "avd",
+   "label": "AVD Flat Bonus",
+   "confidence": "confirmed",
+   "evidence": "0x3527b8 in 0x352710",
+   "notes": "Like HP Flat Bonus, for AVD."
+  },
+  {
+   "key": "int",
+   "label": "INT Flat Bonus",
+   "confidence": "confirmed",
+   "evidence": "0x3527bd in 0x352710",
+   "notes": "Like HP Flat Bonus, for INT."
+  },
+  {
+   "key": "mnd",
+   "label": "MND Flat Bonus",
+   "confidence": "confirmed",
+   "evidence": "0x3527c2 in 0x352710",
+   "notes": "Like HP Flat Bonus, for MND."
+  },
+  {
+   "key": "res",
+   "label": "RES Flat Bonus",
+   "confidence": "confirmed",
+   "evidence": "0x3527c7 in 0x352710",
+   "notes": "Like HP Flat Bonus, for RES."
+  },
+  {
+   "key": "base_luk_luck",
+   "label": "Level-up Random Spread (community name: Base LUK)",
+   "confidence": "confirmed",
+   "evidence": "0x352913 in 0x352710; random helper 0x3324f0",
+   "notes": "For each level gained, the game rolls a normal-distribution random number per stat with this spread and keeps it in a separate per-stat total. 0 = no random variation. Stock: 20, 22 or 25 on playable classes."
+  },
+  {
+   "key": "flag",
+   "label": "Special class (one face for everyone)",
+   "confidence": "confirmed",
+   "evidence": "0x2c81d2 in 0x2c8140; 0x2c7fc9 in 0x2c7fa0; in-game test 2026-12-02",
+   "notes": "Treats the class like Lord or Princess. Change Class checks the upper part (bits 16+) of the class's unlock entry instead of the lower 16 bits, and shows the class's first face (+0x98, the male human one) for every unit whatever its race or gender. Without the flag, a race picks its own face column and human women get +0x99. Bit 36 of the unlock entry has the same effect. In-game test: with it set on Cleric, Cleric stayed available and women were shown the male Cleric face. Stock: the 13 special playable classes (Lord to Buccaneer)."
+  },
+  {
+   "key": "overwrite_female_sprite",
+   "label": "Always use the class sprite-layer setting (Partially understood)",
+   "confidence": "partial",
+   "evidence": "0x334029 in 0x333ff0",
+   "notes": "When set, units of this class take the extra-layer value from +0x5B / +0x5C even if their character sheet has its own sprite (normally the sheet's +0x12 is used). Stock: Dark Priest only."
+  },
+  {
+   "key": "flag_2",
+   "label": "Downed-unit event flag (Partially understood)",
+   "confidence": "partial",
+   "evidence": "0x44ffb5 in 0x44e9f0",
+   "notes": "Checked in the battle event routine for a downed unit: 1 lets event 0x35 (value 0x0E) fire. Exact in-game meaning still open."
+  },
+  {
+   "key": "flag_3",
+   "label": "Extra sprite layer (male, class sprite) (Partially understood)",
+   "confidence": "partial",
+   "evidence": "0x33405a in 0x333ff0; stored at unit +0x430 by 0x376bcb / 0x376e95",
+   "notes": "Turns on a second sprite part for male units wearing this class's sprite. The value is stored at unit +0x430, the flag (+0x70) of the unit's second 0x3C0-byte sprite part at +0x3C0, which 0x2e64b0 resets just before; 0x3bcd40 and 0x443570 walk these parts. Stock: Terror Knight, Dragoon, Necromancer, Lich and their advanced forms, Chandra, Indra. The sheet's +0x12 is the same setting for sheets with their own sprite (set on male Terror Knight, Dragoon and Lich sprites, Orcs and several Knight Commanders, where 2 also occurs). In-game test pending: 'Gilbald - Field Tests' clears it on Dragoon. In-game test 2026-12-02: with it cleared on Dragoon, the user saw no difference between male and female Dragoons, so what the extra part draws (if anything visible) is still unknown."
+  },
+  {
+   "key": "flag_4",
+   "label": "Extra sprite layer (female, class sprite) (Partially understood)",
+   "confidence": "partial",
+   "evidence": "0x334069 in 0x333ff0",
+   "notes": "Like the male value, for female units wearing this class's sprite. Stock: Dragoon and Crimson Uhlan only."
+  },
+  {
+   "key": "flag_5",
+   "label": "Event line set (Partially understood)",
+   "confidence": "partial",
+   "evidence": "0x450055 in 0x44e9f0",
+   "notes": "Picks the lines for battle event 0x37: 0 = lines 0xB7-0xBE, 1 = lines 0xBF-0xC6 (male/female, one of four at random). Which event this is is still open."
+  },
+  {
+   "key": "field_0x95",
+   "label": "Animation Set (class sprite)",
+   "confidence": "confirmed",
+   "evidence": "0x323ece in 0x323e40; 0x376ba2 -> 0x3423b0",
+   "notes": "The animation set used when the character sheet has no sprite of its own (the sheet's Animation Override +0x3C is used otherwise). 0 = humanoid; monster families use their own sets (dragons 1-5, octopus 6, flyers 7, golems/Cyclops 8, Hydra 9)."
+  },
+  {
+   "key": "field_0x96",
+   "notes": "No reader found in the Steam 1.0.8.0 code by direct row tracing. Copies the PSP class table's byte 0x5E (page of an index with +0x97)."
+  },
+  {
+   "key": "field_0x97",
+   "notes": "No reader found in the Steam 1.0.8.0 code by direct row tracing. With +0x96 forms a page/index pair carried over from the PSP table."
+  },
+  {
+   "key": "unused_invalid_race",
+   "offset": 165,
+   "label": "<unused> (invalid race)",
+   "notes": "Was listed at 0xA4, which is the Golem icon column; the spare column is 0xA5. 0xFF on every real class."
+  },
+  {
+   "key": "flag_6",
+   "label": "Auto-equip by Magic Power",
+   "confidence": "confirmed",
+   "evidence": "0x443f40",
+   "notes": "1 = auto-equip picks weapons by estimated magic power instead of physical damage. Set on caster classes.",
+   "type": "enum",
+   "options": [
+    [
+     0,
+     "No"
+    ],
+    [
+     1,
+     "Yes"
+    ]
+   ]
+  },
+  {
+   "key": "field_0xb8",
+   "label": "Bonus objective class tag 1",
+   "size": 2,
+   "type": "uint",
+   "confidence": "confirmed",
+   "evidence": "0x34ef3d, 0x34f391 -> 0x3bceb0 (Codex follow-up 2026-12-02, checked by Claude)",
+   "notes": "Class tags for battle bonus objectives. For a class-based objective (condition type 12 in battle data entry 69), the game takes the condition ID from the objective pairing in entry 68 (global 0xD68468), scans the 12 deployed unit slots and passes when a unit's class carries that tag. Example: Warrior carries 18, the ID of the 'deploy a Warrior' objective. 0 = no tag. Stock: one tag per class (Warrior 18 ... Buccaneer 54)."
+  },
+  {
+   "key": "class_condition_tag_2",
+   "new": true,
+   "after": "field_0xb8",
+   "label": "Bonus objective class tag 2",
+   "offset": 186,
+   "size": 2,
+   "type": "uint",
+   "confidence": "confirmed",
+   "evidence": "0x3bcf00 in 0x3bceb0",
+   "notes": "See Bonus objective class tag 1. 0 on every stock class."
+  },
+  {
+   "key": "class_condition_tag_3",
+   "new": true,
+   "after": "class_condition_tag_2",
+   "label": "Bonus objective class tag 3",
+   "offset": 188,
+   "size": 2,
+   "type": "uint",
+   "confidence": "confirmed",
+   "evidence": "0x3bcf00 in 0x3bceb0",
+   "notes": "See Bonus objective class tag 1. 0 on every stock class."
+  },
+  {
+   "key": "class_condition_tag_4",
+   "new": true,
+   "after": "class_condition_tag_3",
+   "label": "Bonus objective class tag 4",
+   "offset": 190,
+   "size": 2,
+   "type": "uint",
+   "confidence": "confirmed",
+   "evidence": "0x3bcf00 in 0x3bceb0",
+   "notes": "See Bonus objective class tag 1. 0 on every stock class."
+  },
+  {
+   "key": "unused_b9_bf",
+   "drop": true
+  },
+  {
+   "key": "flag_7",
+   "label": "AI goes for Physical Attack cards",
+   "confidence": "confirmed",
+   "evidence": "0x3ae1d6 in 0x3ae130; 0x3ae33f in 0x3ae2b0; card category table 0x695c50",
+   "notes": "When building the list of buff cards a unit wants, Physical Attack cards count only for classes with this set. Cards of every other kind (except Reset) count for all classes."
+  },
+  {
+   "key": "flag_8",
+   "label": "AI goes for Magic Attack cards",
+   "confidence": "confirmed",
+   "evidence": "0x3ae1cd in 0x3ae130; 0x3ae336 in 0x3ae2b0",
+   "notes": "Like the Physical Attack flag, for Magic Attack cards."
+  },
+  {
+   "key": "flag_9",
+   "label": "Innate ranged weapon is an attack option (Likely)",
+   "confidence": "likely",
+   "evidence": "0x3c22b6 in 0x3c2190",
+   "notes": "When a unit has no ranged weapon equipped, its innate ranged weapon is added to its attack options only if this is set. Stock: Aym only."
+  },
+  {
+   "key": "flag_10",
+   "label": "Speaks spell chants (Likely)",
+   "confidence": "likely",
+   "evidence": "0x330e17 in 0x330dc0, used at 0x4cdbb3",
+   "notes": "Units of this class can speak a spell's chant line when casting, as story characters do (their sheets have +0x52 set). Only for classes with Height/Size 1. The line comes from the spell, not the caster, and without the spell's random-chant flag it plays about 1 cast in 8, once per spell per battle. Stock: Divine Knight."
+  },
+  {
+   "key": "flag_11",
+   "label": "Gendered name/art",
+   "type": "enum",
+   "options": [
+    [
+     0,
+     "Follows the unit"
+    ],
+    [
+     1,
+     "Always female version"
+    ],
+    [
+     2,
+     "Always male version"
+    ]
+   ],
+   "confidence": "confirmed",
+   "evidence": "0x464399 in 0x464380; 0x466c69 in 0x466c50",
+   "notes": "Which gendered version of the class's text and art the game shows: the unit's own, always the female version (class id + 0x100), or always the male version."
+  },
+  {
+   "key": "flag_12",
+   "label": "Show plain class name",
+   "confidence": "confirmed",
+   "evidence": "0x2d39c3 in 0x2d3940",
+   "notes": "When set, the class name is shown as is and never wrapped in name format 0xE56. Stock: Vasque Survivor, Aym, Allocer."
+  },
+  {
+   "key": "flag_13",
+   "label": "? Base class index",
+   "notes": "Generic classes 1-22 carry their own id; Songstress 27, Vartan 28. No reader found by direct row tracing in the Steam 1.0.8.0 code."
+  },
+  {
+   "key": "flag_14",
+   "label": "Immune to Nether Gate",
+   "confidence": "confirmed",
+   "evidence": "0x3c16c9 in 0x3c15c0",
+   "notes": "Nether Gate (effect 350) can't be used on a unit of this class (the same check also accepts the character sheet's own flag). Stock: Lich, Divine Knight."
+  },
+  {
+   "key": "flag_15",
+   "label": "Immune to Heaven's Gate",
+   "confidence": "confirmed",
+   "evidence": "0x3c16bd in 0x3c15c0",
+   "notes": "Heaven's Gate (effect 351) can't be used on a unit of this class. Stock: Divine Knight."
+  },
+  {
+   "key": "base_atk_attack",
+   "label": "Base ATK : Attack",
+   "confidence": "confirmed",
+   "evidence": "0x3523b0",
+   "notes": "ATK = this value + ATK Growth x (level - 1) / 10, kept between 0 and 999."
+  },
+  {
+   "key": "atk_growth_10",
+   "label": "ATK Growth (tenths per level)",
+   "confidence": "confirmed",
+   "evidence": "0x3523b0",
+   "notes": "10 = +1 ATK per level."
+  },
+  {
+   "key": "def_growth_10",
+   "label": "DEF Growth (tenths per level)",
+   "confidence": "confirmed",
+   "evidence": "0x3526b0",
+   "notes": "10 = +1 DEF per level. Same formula as ATK."
+  },
+  {
+   "key": "class_role",
+   "label": "AI Role in Mirror Battles",
+   "confidence": "confirmed",
+   "evidence": "0x2ee870 -> unit +0x1D8",
+   "notes": "Chooses the AI for Doppelganger copies of this class. Fighter uses profile 1, Defender 2, Ranger 3, Mage 5, and Healer 6. Ordinary enemy formations supply their own AI."
+  },
+  {
+   "key": "recruitable",
+   "label": "Can Be Recruited",
+   "confidence": "confirmed",
+   "evidence": "0x4501f0, 0x4522d2",
+   "notes": "No = recruiting a unit of this class always fails."
+  },
+  {
+   "key": "unused_5f_flag",
+   "label": "Class Has No MP",
+   "confidence": "confirmed",
+   "evidence": "0x352692, 0x35346c",
+   "notes": "Set to 1, units of this class have 0 MP. No stock class uses it. Not tested in game."
+  },
+  {
+   "key": "height_size",
+   "label": "Body Size",
+   "confidence": "confirmed",
+   "evidence": "0x3418ab, 0x340b54, 0x342ef1",
+   "notes": "1 normal, 2 large, 3 huge. Affects step sounds, effect placement and class icons. 0 on classes that are not used."
+  },
+  {
+   "key": "air",
+   "label": "Air Element",
+   "confidence": "confirmed",
+   "evidence": "0x32f7d4, 0x330ce3, 0x331003",
+   "notes": "Required = units get this element when they take the class. Allowed = a charm can change the unit to this element."
+  },
+  {
+   "key": "earth",
+   "label": "Earth Element",
+   "confidence": "confirmed",
+   "evidence": "0x32f7d4, 0x330ce3, 0x331003",
+   "notes": "Required = units get this element when they take the class. Allowed = a charm can change the unit to this element."
+  },
+  {
+   "key": "lightning",
+   "label": "Lightning Element",
+   "confidence": "confirmed",
+   "evidence": "0x32f7d4, 0x330ce3, 0x331003",
+   "notes": "Required = units get this element when they take the class. Allowed = a charm can change the unit to this element."
+  },
+  {
+   "key": "water",
+   "label": "Water Element",
+   "confidence": "confirmed",
+   "evidence": "0x32f7d4, 0x330ce3, 0x331003",
+   "notes": "Required = units get this element when they take the class. Allowed = a charm can change the unit to this element."
+  },
+  {
+   "key": "fire",
+   "label": "Fire Element",
+   "confidence": "confirmed",
+   "evidence": "0x32f7d4, 0x330ce3, 0x331003",
+   "notes": "Required = units get this element when they take the class. Allowed = a charm can change the unit to this element."
+  },
+  {
+   "key": "ice",
+   "label": "Ice Element",
+   "confidence": "confirmed",
+   "evidence": "0x32f7d4, 0x330ce3, 0x331003",
+   "notes": "Required = units get this element when they take the class. Allowed = a charm can change the unit to this element."
+  },
+  {
+   "key": "light",
+   "label": "Light Element",
+   "confidence": "confirmed",
+   "evidence": "0x32f7d4, 0x330ce3, 0x331003",
+   "notes": "Required = units get this element when they take the class. Allowed = a charm can change the unit to this element."
+  },
+  {
+   "key": "dark",
+   "label": "Dark Element",
+   "confidence": "confirmed",
+   "evidence": "0x32f7d4, 0x330ce3, 0x331003",
+   "notes": "Required = units get this element when they take the class. Allowed = a charm can change the unit to this element."
+  }
+ ],
+ "effect": [
+  {
+   "key": "field_0x1a",
+   "label": "Spell Family",
+   "confidence": "confirmed",
+   "evidence": "0x4439a0 in 0x443940",
+   "notes": "Ranks of one spell share this number (Heal I-IV = 140). The game collects every effect with the same family and finds this one's place among them."
+  },
+  {
+   "key": "female_caster",
+   "label": "Random chant line (one of 16)",
+   "confidence": "confirmed",
+   "evidence": "0x4cdbc0 in 0x4cdb20",
+   "notes": "When set, the caster always speaks one of 16 chant lines, Spell Chant (+0x14) plus a random 0-15. When clear, the Spell Chant line is spoken with a 1-in-8 chance, at most once per spell per battle (a per-spell bit at battle +0x1C40). Stock: Magic Time!, Princess's Whim I-IV (spells with random outcomes)."
+  },
+  {
+   "key": "magic",
+   "label": "Blocked by Silence",
+   "confidence": "confirmed",
+   "evidence": "0x421714, 0x421e32, 0x422524, 0x422829, 0x4234b5, 0x4237e9",
+   "notes": "A Silenced unit (status 10) can't use this action."
+  },
+  {
+   "key": "use_facing",
+   "label": "Fade out screen overlay on use (Likely)",
+   "confidence": "likely",
+   "evidence": "0x4ce8b0 -> 0x365970 -> 0x2dc630(60); fade update 0x2dfecb, alpha read 0x2db468 (Codex follow-up 2026-12-02, checked by Claude)",
+   "notes": "When the action starts, the game sets battle flag 0x20, starts fading out an overlay that is already on screen (step -1/60 per update, so about 60 updates from full) and clears several battle display states. With no visible overlay nothing shows, which fits the in-game test on Heal I and Sparksphere I (no change). Stock: area and summon spells."
+  },
+  {
+   "key": "weapon_2",
+   "notes": "Read at 0x3c0f0b (0x3c0ec0) for weapon-granted actions (ids 0x30B-0x30E and 0x36E-0x371): the weapon's effect is looked up and this flag returned. Exact use still open."
+  },
+  {
+   "key": "field_0x7e",
+   "notes": "Read at 0x44cb9a (0x44ca90) while building an action result: when set and the target tile has no blocking object, the result gets bit 0x02 at +0x1D. Exact in-game effect still open."
+  },
+  {
+   "key": "unused_8f",
+   "label": "Strike pattern row (Likely)",
+   "confidence": "likely",
+   "evidence": "0x3bfc1d in 0x3bfbd0",
+   "notes": "For actions with Strikes set, a nonzero value picks a row of the table at 0xD68438 that supplies the strike values. 0 on every stock effect. (The editor used to call this byte '8F'.)"
+  },
+  {
+   "key": "unused_8f_2",
+   "label": "<unused> 8F"
+  },
+  {
+   "key": "field_0x9e",
+   "label": "School group (Likely)",
+   "size": 2,
+   "type": "int",
+   "confidence": "likely",
+   "evidence": "0x475672 in 0x475610",
+   "notes": "16-bit, -1 = none. Air 9 ... Dark 16 for elemental spells, 22 for many abilities, 23 for finishers. The game reads it as a signed number and keeps the highest value over a list."
+  },
+  {
+   "key": "field_0x9f",
+   "drop": true
+  },
+  {
+   "key": "field_0xa1",
+   "label": "School Element (Likely)",
+   "confidence": "likely",
+   "evidence": "0x443dc9 in 0x443d60",
+   "notes": "Elemental school (1-8, 0 = none); compared against an element while the game walks the effect list. Can differ from the damage element."
+  },
+  {
+   "key": "flag_6",
+   "label": "Add weapon range",
+   "confidence": "confirmed",
+   "evidence": "0x3c06f3 in 0x3c0690; weapon range from item +0x84 via 0x336d50",
+   "notes": "When set, the equipped weapon's range is added to Range Maximum."
+  },
+  {
+   "key": "field_0xaa",
+   "label": "Command ID",
+   "size": 2,
+   "type": "uint",
+   "confidence": "confirmed",
+   "evidence": "0x2bdea1 / 0x2bdebe in 0x2bde80",
+   "notes": "The spell, skill or finisher this effect is listed under, picked by Command Category."
+  },
+  {
+   "key": "field_0xab",
+   "drop": true
+  },
+  {
+   "key": "field_0xac",
+   "label": "Command Category",
+   "type": "enum",
+   "options": [
+    [
+     0,
+     "None"
+    ],
+    [
+     1,
+     "Spell"
+    ],
+    [
+     2,
+     "Skill"
+    ],
+    [
+     3,
+     "Finisher"
+    ]
+   ],
+   "confidence": "confirmed",
+   "evidence": "0x2bdea1 in 0x2bde80",
+   "notes": "Tells the game which list Command ID points into."
+  },
+  {
+   "key": "field_0x87",
+   "label": "Animation Modifier",
+   "confidence": "confirmed",
+   "evidence": "0x44bc57 in 0x44bc27",
+   "notes": "Goes with Animation, Ability and Density/Palette Modifier. 255 = none; otherwise it replaces the palette value in one case (0x8B) of the animation lookup."
+  },
+  {
+   "key": "field_0xae",
+   "label": "Animation, Ability (second set)",
+   "size": 2,
+   "type": "uint",
+   "confidence": "confirmed",
+   "evidence": "0x44bca3 in 0x44bc27",
+   "notes": "A second animation configuration. The game uses this set (0xAE/0xB0/0xB1) when a global setting byte (+0x34) is 0 and the first set (0x84/0x86/0x87) otherwise."
+  },
+  {
+   "key": "field_0xaf",
+   "drop": true
+  },
+  {
+   "key": "field_0xb0",
+   "label": "Density/Palette Modifier (second set)",
+   "confidence": "confirmed",
+   "evidence": "0x44bc9b in 0x44bc27",
+   "notes": "See Animation, Ability (second set)."
+  },
+  {
+   "key": "field_0xb1",
+   "label": "Animation Modifier (second set)",
+   "confidence": "confirmed",
+   "evidence": "0x44bc93 in 0x44bc27",
+   "notes": "See Animation, Ability (second set)."
+  },
+  {
+   "key": "flag_7",
+   "notes": "Read at 0x3c10c3 (0x3c1090), called from 0x4154c0: an action check returns true when this is set. Stock: 36 finishers plus four joke items. Exact use still open."
+  },
+  {
+   "key": "flag",
+   "label": "Stagger visuals across targets (Likely)",
+   "confidence": "likely",
+   "evidence": "0x3c0660 -> 0x44c182 / 0x44c2ea; timer 0x4a303c, 0x4a310a (Codex follow-up 2026-12-02, checked by Claude)",
+   "notes": "When 1, the game waits five animation ticks between the hit visuals on successive targets (both callers set that interval to 5 when this byte is 1). Stock: the multi-target area spells (Tornado, Cragfall, Thunderflare, Acid Rain, Firestorm, Avalanche I-IV) and effect 241. Not yet checked by eye in game."
+  },
+  {
+   "key": "projectile",
+   "label": "Projectile",
+   "confidence": "confirmed",
+   "evidence": "0x3c10e0, 0x457140",
+   "notes": "The shot follows a flight path, so it can be blocked on the way."
+  },
+  {
+   "key": "text_delay_not_used",
+   "label": "Result Text Delay (effect 1) (Likely)",
+   "confidence": "likely",
+   "evidence": "0x4515f9",
+   "notes": "Delay before the result text. Delays add up from one effect to the next."
+  },
+  {
+   "key": "text_delay",
+   "label": "Result Text Delay (effect 2) (Likely)",
+   "confidence": "likely",
+   "evidence": "0x4515f9",
+   "notes": "Delay before the result text. Delays add up from one effect to the next."
+  },
+  {
+   "key": "text_delay_2",
+   "label": "Result Text Delay (effect 3) (Likely)",
+   "confidence": "likely",
+   "evidence": "0x4515f9",
+   "notes": "Delay before the result text. Delays add up from one effect to the next."
+  },
+  {
+   "key": "unused_41",
+   "label": "Physical Affinity Bonus % (effect 1)",
+   "confidence": "confirmed",
+   "evidence": "0x451230",
+   "notes": "Same bonus as the matching field on equipment. Zero on every stock ability."
+  },
+  {
+   "key": "unused_5b",
+   "label": "Physical Affinity Bonus % (effect 2)",
+   "confidence": "confirmed",
+   "evidence": "0x451230",
+   "notes": "Same bonus as the matching field on equipment. Zero on every stock ability."
+  },
+  {
+   "key": "unused_75",
+   "label": "Physical Affinity Bonus % (effect 3)",
+   "confidence": "confirmed",
+   "evidence": "0x451230",
+   "notes": "Same bonus as the matching field on equipment. Zero on every stock ability."
+  },
+  {
+   "key": "field_0x42",
+   "label": "Element Affinity Bonus % (effect 1)",
+   "confidence": "confirmed",
+   "evidence": "0x451230",
+   "notes": "Same bonus as the matching field on equipment."
+  },
+  {
+   "key": "field_0x5c",
+   "label": "Element Affinity Bonus % (effect 2)",
+   "confidence": "confirmed",
+   "evidence": "0x451230",
+   "notes": "Same bonus as the matching field on equipment."
+  },
+  {
+   "key": "field_0x76",
+   "label": "Element Affinity Bonus % (effect 3)",
+   "confidence": "confirmed",
+   "evidence": "0x451230",
+   "notes": "Same bonus as the matching field on equipment."
+  },
+  {
+   "key": "battlefield_element",
+   "label": "Battlefield Element",
+   "confidence": "confirmed",
+   "evidence": "0x449815 -> 0x473950",
+   "notes": "Using the ability sets the battlefield to this element.",
+   "type": "enum",
+   "options": [
+    [
+     0,
+     "None"
+    ],
+    [
+     1,
+     "Air"
+    ],
+    [
+     2,
+     "Earth"
+    ],
+    [
+     3,
+     "Lightning"
+    ],
+    [
+     4,
+     "Water"
+    ],
+    [
+     5,
+     "Fire"
+    ],
+    [
+     6,
+     "Ice"
+    ],
+    [
+     7,
+     "Light"
+    ],
+    [
+     8,
+     "Dark"
+    ]
+   ]
+  },
+  {
+   "key": "battlefield_element_power",
+   "label": "Battlefield Element Power",
+   "confidence": "confirmed",
+   "evidence": "0x449815 -> 0x473950, opposite from 0x2d4250",
+   "notes": "The battlefield value this element is set to, up to 100. The opposite element is set to minus half of it."
+  },
+  {
+   "key": "restrict_to_class",
+   "label": "Restrict to Class",
+   "confidence": "confirmed",
+   "evidence": "0x3bf850, 0x3bfff0, 0x4472b0",
+   "notes": "Class ID; 0 = any class. The Dark Knight finishers use classes 65-71.",
+   "ref": "class"
+  },
+  {
+   "key": "flag_2",
+   "label": "Area Growth Table 1 (Partially understood)",
+   "confidence": "partial",
+   "evidence": "0x331e20, 0x3cf980",
+   "notes": "Picks a row that makes the target area grow with one of the caster's values. Only ability 708 uses it.",
+   "type": "uint"
+  },
+  {
+   "key": "flag_3",
+   "label": "Area Growth Table 2 (Partially understood)",
+   "confidence": "partial",
+   "evidence": "0x331e20, 0x3cf980",
+   "notes": "Same as Area Growth Table 1, from a second table.",
+   "type": "uint"
+  },
+  {
+   "key": "flag_5",
+   "label": "Effects Ignore Target Restriction",
+   "confidence": "confirmed",
+   "evidence": "0x4514e6",
+   "notes": "Yes = the ability's effects can land on targets outside its target restriction. Used by Sacrifice and Lingering Kiss."
+  },
+  {
+   "key": "field_0xa8",
+   "label": "Can't Target Units With Status",
+   "confidence": "confirmed",
+   "evidence": "0x3c16d7 -> 0x342b60",
+   "notes": "The ability can't be used on a unit that already has this status.",
+   "type": "enum",
+   "options": [
+    [
+     0,
+     "None"
+    ],
+    [
+     1,
+     "Deceased"
+    ],
+    [
+     2,
+     "Stilled"
+    ],
+    [
+     3,
+     "Near Death"
+    ],
+    [
+     4,
+     "Asleep"
+    ],
+    [
+     5,
+     "Charmed"
+    ],
+    [
+     6,
+     "Bewitched"
+    ],
+    [
+     7,
+     "Spendthrift"
+    ],
+    [
+     8,
+     "Paranoia"
+    ],
+    [
+     9,
+     "Stunned"
+    ],
+    [
+     10,
+     "Silenced"
+    ],
+    [
+     11,
+     "Petrified"
+    ],
+    [
+     12,
+     "Bound"
+    ],
+    [
+     13,
+     "Shackled"
+    ],
+    [
+     14,
+     "Stopped"
+    ],
+    [
+     15,
+     "Poisoned"
+    ],
+    [
+     16,
+     "Envenomed"
+    ],
+    [
+     17,
+     "Hobbled"
+    ],
+    [
+     18,
+     "Leadened"
+    ],
+    [
+     19,
+     "Withered"
+    ],
+    [
+     20,
+     "Addled"
+    ],
+    [
+     21,
+     "Cursed"
+    ],
+    [
+     22,
+     "Frightened"
+    ],
+    [
+     23,
+     "Quickened"
+    ],
+    [
+     24,
+     "Slowed"
+    ],
+    [
+     25,
+     "<not used> {Invisible?}"
+    ],
+    [
+     26,
+     "Nimble"
+    ],
+    [
+     27,
+     "Waterwalk"
+    ],
+    [
+     28,
+     "<not used> {Swim?}"
+    ],
+    [
+     29,
+     "Lavawalk"
+    ],
+    [
+     30,
+     "Blinkwalk"
+    ],
+    [
+     31,
+     "Cloudwalk"
+    ],
+    [
+     32,
+     "Windwalk"
+    ],
+    [
+     33,
+     "Renewal"
+    ],
+    [
+     34,
+     "Pain Aura"
+    ],
+    [
+     35,
+     "Nullify"
+    ],
+    [
+     36,
+     "Negate"
+    ],
+    [
+     37,
+     "Sanctified"
+    ],
+    [
+     38,
+     "Battering Ram"
+    ],
+    [
+     39,
+     "Strengthened"
+    ],
+    [
+     40,
+     "Weakened"
+    ],
+    [
+     41,
+     "Spellcraft"
+    ],
+    [
+     42,
+     "Spoilspell"
+    ],
+    [
+     43,
+     "Healcraft"
+    ],
+    [
+     44,
+     "Spoilheal"
+    ],
+    [
+     45,
+     "Fortified"
+    ],
+    [
+     46,
+     "Breached"
+    ],
+    [
+     47,
+     "Resilient"
+    ],
+    [
+     48,
+     "Enfeebled"
+    ],
+    [
+     49,
+     "Truestrike"
+    ],
+    [
+     50,
+     "Falsestrike"
+    ],
+    [
+     51,
+     "Trueflight"
+    ],
+    [
+     52,
+     "Falseflight"
+    ],
+    [
+     53,
+     "Spellstrike"
+    ],
+    [
+     54,
+     "Spellslip"
+    ],
+    [
+     55,
+     "Dodge"
+    ],
+    [
+     56,
+     "Stagger"
+    ],
+    [
+     57,
+     "Sidestep"
+    ],
+    [
+     58,
+     "Misstep"
+    ],
+    [
+     59,
+     "Air-touched"
+    ],
+    [
+     60,
+     "Earth-touched"
+    ],
+    [
+     61,
+     "Lightning-touched"
+    ],
+    [
+     62,
+     "Water-touched"
+    ],
+    [
+     63,
+     "Fire-touched"
+    ],
+    [
+     64,
+     "Ice-touched"
+    ],
+    [
+     65,
+     "Light-touched"
+    ],
+    [
+     66,
+     "Dark-touched"
+    ],
+    [
+     67,
+     "Silence-bringer"
+    ],
+    [
+     68,
+     "Stun-bringer"
+    ],
+    [
+     69,
+     "Poison-bringer"
+    ],
+    [
+     70,
+     "Air Attuned"
+    ],
+    [
+     71,
+     "Earth Attuned"
+    ],
+    [
+     72,
+     "Lightning Attuned"
+    ],
+    [
+     73,
+     "Water Attuned"
+    ],
+    [
+     74,
+     "Fire Attuned"
+    ],
+    [
+     75,
+     "Ice Attuned"
+    ],
+    [
+     76,
+     "Light Attuned"
+    ],
+    [
+     77,
+     "Dark Attuned"
+    ],
+    [
+     78,
+     "Air Averse"
+    ],
+    [
+     79,
+     "Earth Averse"
+    ],
+    [
+     80,
+     "Lightning Averse"
+    ],
+    [
+     81,
+     "Water Averse"
+    ],
+    [
+     82,
+     "Fire Averse"
+    ],
+    [
+     83,
+     "Ice Averse"
+    ],
+    [
+     84,
+     "Light Averse"
+    ],
+    [
+     85,
+     "Dark Averse"
+    ],
+    [
+     86,
+     "]Mold["
+    ],
+    [
+     87,
+     "]Lava["
+    ],
+    [
+     88,
+     "Devolve"
+    ]
+   ]
+  },
+  {
+   "key": "strikes_0_1_1",
+   "label": "Strikes",
+   "confidence": "confirmed",
+   "evidence": "0x3bfc11",
+   "notes": "Number of hits. 0 and 1 both mean one hit."
+  },
+  {
+   "key": "redact_on_recruit",
+   "label": "Removed When Recruited (Likely)",
+   "confidence": "likely",
+   "evidence": "0x43f6d7, 0x43fc72",
+   "notes": "A unit loses this ability, or items that use it, when it joins your army."
+  },
+  {
+   "key": "damage_to_obstacle",
+   "label": "Damage to Map Objects",
+   "confidence": "confirmed",
+   "evidence": "0x44cc76",
+   "notes": "Compared with the durability of crates, walls and other objects."
+  },
+  {
+   "key": "damage_to_shadow",
+   "label": "Damage Type Against Map Objects",
+   "confidence": "confirmed",
+   "evidence": "0x44cc7c",
+   "notes": "1 crushing, 2 slashing, 3 piercing, 0 can't damage objects. Some objects only break to certain types.",
+   "type": "enum",
+   "options": [
+    [
+     0,
+     "None"
+    ],
+    [
+     1,
+     "Crushing"
+    ],
+    [
+     2,
+     "Slashing"
+    ],
+    [
+     3,
+     "Piercing"
+    ]
+   ]
+  },
+  {
+   "key": "activation_chance",
+   "label": "Trigger Chance %",
+   "confidence": "confirmed",
+   "evidence": "0x44c888, 0x43fd44, 0x3c0cd0",
+   "notes": "For abilities that go off by themselves: the base chance, raised by a status. Anything above 0 takes the ability out of the normal command list."
+  },
+  {
+   "key": "field_0x24",
+   "label": "Exclude from AI manual actions",
+   "notes": "In Reborn 1.0.2, the AI action builder calls a strict usability check which rejects manual actions with this flag set before simulating their effects (RVA 0x3BE7F3, error 9). Automatic skills bypass this particular check. This flag does not repair native status scoring; AI Plus handles that separately. Other callers of the strict usability check may also honor it.",
+   "evidence": "Previously verified on PC 1.0.2 at 0x3BE7F3."
+  },
+  {
+   "key": "targeting_type",
+   "options": [
+    [
+     0,
+     "None"
+    ],
+    [
+     1,
+     "Radius, First Target"
+    ],
+    [
+     2,
+     "Line, All Targets"
+    ],
+    [
+     3,
+     "Ignore Range, One Target"
+    ],
+    [
+     4,
+     "Radius, Empty Tile"
+    ],
+    [
+     5,
+     "Radius, One Target"
+    ],
+    [
+     6,
+     "Self"
+    ],
+    [
+     7,
+     "Doppelganger (12 tiles around the user)"
+    ],
+    [
+     8,
+     "All Allies"
+    ],
+    [
+     9,
+     "<not used> ?"
+    ],
+    [
+     10,
+     "All Targets in Range"
+    ],
+    [
+     11,
+     "Cone, All Targets"
+    ],
+    [
+     12,
+     "<not used> Radius by Rank"
+    ],
+    [
+     13,
+     "<not used> ? {Lobber}"
+    ],
+    [
+     14,
+     "All enemies on the field"
+    ],
+    [
+     15,
+     "Line, First Target"
+    ],
+    [
+     16,
+     "? Radius, Empty Tile, ?"
+    ]
+   ],
+   "confidence": "confirmed",
+   "notes": "Doppelganger checks 12 positions around the caster. All enemies on the field selects enemy units regardless of range.",
+   "evidence": "Steam 1.0.8 0x3d0c83 and 0x3d0f7b"
+  },
+  {
+   "key": "field_0x92",
+   "label": "Knockback chance (%)",
+   "confidence": "confirmed",
+   "evidence": "0x4514d8",
+   "notes": "Chance to push the target back one tile. The attacker's and target's weight and size change the final chance. Knockback I–IV add game rules 132–135. The game reads 16 bits here (with +0x93)."
+  },
+  {
+   "key": "field_0x06",
+   "label": "Not used in Steam (PSP leftover) 06",
+   "confidence": "confirmed",
+   "evidence": "no reader (scan of every 0xD68348 user)",
+   "notes": "No reader in the Steam game: every function that loads the effect table was scanned for reads at this offset. Likely a PSP leftover. Changing it has no known effect."
+  },
+  {
+   "key": "field_0x7f",
+   "label": "Not used in Steam (PSP leftover) 7F",
+   "confidence": "confirmed",
+   "evidence": "no reader (scan of every 0xD68348 user)",
+   "notes": "No reader in the Steam game: every function that loads the effect table was scanned for reads at this offset. Likely a PSP leftover. Changing it has no known effect."
+  },
+  {
+   "key": "field_0x80",
+   "label": "Not used in Steam (PSP leftover) 80",
+   "confidence": "confirmed",
+   "evidence": "no reader (scan of every 0xD68348 user)",
+   "notes": "No reader in the Steam game: every function that loads the effect table was scanned for reads at this offset. Likely a PSP leftover. Changing it has no known effect."
+  },
+  {
+   "key": "field_0x81",
+   "label": "Not used in Steam (PSP leftover) 81",
+   "confidence": "confirmed",
+   "evidence": "no reader (scan of every 0xD68348 user)",
+   "notes": "No reader in the Steam game: every function that loads the effect table was scanned for reads at this offset. Likely a PSP leftover. Changing it has no known effect."
+  },
+  {
+   "key": "field_0xa2",
+   "label": "Not used in Steam (PSP leftover) A2",
+   "confidence": "confirmed",
+   "evidence": "no reader (scan of every 0xD68348 user)",
+   "notes": "No reader in the Steam game: every function that loads the effect table was scanned for reads at this offset. Likely a PSP leftover. Changing it has no known effect."
+  },
+  {
+   "key": "field_0xa4",
+   "label": "Not used in Steam (PSP leftover) A4",
+   "confidence": "confirmed",
+   "evidence": "no reader (scan of every 0xD68348 user)",
+   "notes": "No reader in the Steam game: every function that loads the effect table was scanned for reads at this offset. Likely a PSP leftover. Changing it has no known effect."
+  }
+ ],
+ "template": [
+  {
+   "key": "weapon_offset",
+   "label": "Extra Sprite Layer (own sprite) (Partially understood)",
+   "confidence": "partial",
+   "evidence": "0x334036 -> unit +0x430",
+   "notes": "Used when the character has its own sprite; otherwise the class setting applies. What it draws is still open: an in-game test showed no visible change."
+  },
+  {
+   "key": "field_0x13",
+   "label": "Idle Without Ready Stance (Likely)",
+   "confidence": "likely",
+   "evidence": "0x322100, 0x326930, 0x327120",
+   "notes": "No = idles in animation 20 (ready stance), Yes = animation 0. Set on monsters, ghosts and faeries."
+  },
+  {
+   "key": "dismiss_quote",
+   "label": "Story Character ID",
+   "confidence": "confirmed",
+   "evidence": "0x2ce180, 0x332340, 0x2cd150",
+   "notes": "Links the character to their story state (1 = Denam, 2 = Vyce, 3 = Catiua...). Valid IDs are 1-50; 0 = not a story character. The character's shift stone lines use the same numbers up to 40."
+  },
+  {
+   "key": "field_0x3e",
+   "label": "Title for Defeating This Unit",
+   "confidence": "confirmed",
+   "evidence": "0x33e38a -> 0x31f3de -> 0x2cf030",
+   "notes": "The title the player earns for defeating this character.",
+   "type": "enum",
+   "options": [
+    [
+     0,
+     "None"
+    ],
+    [
+     1,
+     "Hero of Golyat"
+    ],
+    [
+     2,
+     "Corpse Dancer"
+    ],
+    [
+     3,
+     "Freedom Fighter"
+    ],
+    [
+     4,
+     "Peace Seeker"
+    ],
+    [
+     5,
+     "He Who Fights Alone"
+    ],
+    [
+     6,
+     "The Impassive"
+    ],
+    [
+     7,
+     "Butcher of Golyat"
+    ],
+    [
+     8,
+     "Fallen Hero"
+    ],
+    [
+     9,
+     "The Merciful"
+    ],
+    [
+     10,
+     "The Unfaithful"
+    ],
+    [
+     11,
+     "Man of Proven Worth"
+    ],
+    [
+     12,
+     "Helpful Spirit"
+    ],
+    [
+     13,
+     "The Selfish"
+    ],
+    [
+     14,
+     "Man Among Friends"
+    ],
+    [
+     15,
+     "The Unhearing"
+    ],
+    [
+     16,
+     "Man of Principles"
+    ],
+    [
+     17,
+     "The Hero Returned"
+    ],
+    [
+     18,
+     "Piratebane"
+    ],
+    [
+     19,
+     "Hand of Justice"
+    ],
+    [
+     20,
+     "He Who Shuns Duty"
+    ],
+    [
+     21,
+     "Man of Resolve"
+    ],
+    [
+     22,
+     "Leader of Men"
+    ],
+    [
+     23,
+     "Dark Knight Slayer"
+    ],
+    [
+     24,
+     "Savior of the Dead"
+    ],
+    [
+     25,
+     "Freer of Souls"
+    ],
+    [
+     26,
+     "Slayer of the Dying"
+    ],
+    [
+     27,
+     "Miracle Worker"
+    ],
+    [
+     28,
+     "Defender of Almorica"
+    ],
+    [
+     29,
+     "Man of Deeds"
+    ],
+    [
+     30,
+     "Untarnished Hero"
+    ],
+    [
+     31,
+     "The Unflinching"
+    ],
+    [
+     32,
+     "Arbiter of the Game"
+    ],
+    [
+     33,
+     "He of Open Eyes"
+    ],
+    [
+     34,
+     "Dark Knight Scourge"
+    ],
+    [
+     35,
+     "Man of the Sword"
+    ],
+    [
+     36,
+     "Man of No Illusions"
+    ],
+    [
+     37,
+     "The Conqueror"
+    ],
+    [
+     38,
+     "Destroyer of Galgastan"
+    ],
+    [
+     39,
+     "He Who Walks In Darkness"
+    ],
+    [
+     40,
+     "Southron Liberator"
+    ],
+    [
+     41,
+     "Bloodstained Hero"
+    ],
+    [
+     42,
+     "Man of Peace"
+    ],
+    [
+     43,
+     "Princess Slayer"
+    ],
+    [
+     44,
+     "Tragic Hero"
+    ],
+    [
+     45,
+     "Princess Savior"
+    ],
+    [
+     46,
+     "Bringer of Peace"
+    ],
+    [
+     47,
+     "Bringer of Strife"
+    ],
+    [
+     48,
+     "Bringer of Order"
+    ],
+    [
+     49,
+     "Ruler of Valeria"
+    ],
+    [
+     50,
+     "Grave Robber"
+    ],
+    [
+     51,
+     "He Who Treads Holy Ground"
+    ],
+    [
+     52,
+     "He Who Walks the Deeps"
+    ],
+    [
+     53,
+     "Necromancer Scourge"
+    ],
+    [
+     54,
+     "Dynast-King Slayer"
+    ],
+    [
+     55,
+     "Dark Warlord Slayer"
+    ],
+    [
+     56,
+     "One-eyed Knight Slayer"
+    ],
+    [
+     65,
+     "Slayer of One"
+    ],
+    [
+     66,
+     "Slayer of Two"
+    ],
+    [
+     67,
+     "Slayer of Three"
+    ],
+    [
+     68,
+     "Slayer of Four"
+    ],
+    [
+     69,
+     "Slayer of Five"
+    ],
+    [
+     70,
+     "Slayer of Six"
+    ],
+    [
+     71,
+     "Slayer of Seven"
+    ],
+    [
+     72,
+     "Slayer of Eight"
+    ],
+    [
+     73,
+     "Slayer of Nine"
+    ],
+    [
+     74,
+     "Slayer of Ten"
+    ],
+    [
+     75,
+     "Slayer of Eleven"
+    ],
+    [
+     76,
+     "Slayer of Twelve"
+    ],
+    [
+     77,
+     "Seal Breaker"
+    ],
+    [
+     78,
+     "Slayer of the Necromancer Lord"
+    ],
+    [
+     79,
+     "Slayer of the Sea Witch"
+    ],
+    [
+     80,
+     "Slayer of the Wind Watch"
+    ],
+    [
+     81,
+     "Slayer of the Earth Watch"
+    ],
+    [
+     82,
+     "Slayer of the Lightning Watch"
+    ],
+    [
+     83,
+     "Slayer of the Water Watch"
+    ],
+    [
+     84,
+     "Slayer of the Fire Watch"
+    ],
+    [
+     85,
+     "Slayer of the Ice Watch"
+    ],
+    [
+     86,
+     "The Tragic King"
+    ],
+    [
+     87,
+     "The Blood Bound"
+    ],
+    [
+     88,
+     "Savior of Valeria"
+    ],
+    [
+     89,
+     "Captain of Fate"
+    ],
+    [
+     95,
+     "Hero Among Men"
+    ],
+    [
+     96,
+     "Gifted Warrior"
+    ],
+    [
+     97,
+     "Lord of the Battlefield"
+    ],
+    [
+     98,
+     "Master of Tactics"
+    ],
+    [
+     99,
+     "Concord King Unbloodied"
+    ],
+    [
+     100,
+     "Hero King Unscathed"
+    ]
+   ]
+  },
+  {
+   "key": "species",
+   "label": "Species (Likely)",
+   "confidence": "likely",
+   "evidence": "0x348bc0",
+   "notes": "Used to list units of the same species."
+  },
+  {
+   "key": "field_0x50",
+   "label": "Menu Dialogue Set (Likely)",
+   "confidence": "likely",
+   "evidence": "0x332310 -> 0x464300, 0x4643c0, 0x4646a0, 0x4652b0, 0x493680",
+   "notes": "Picks which set of this character's own menu lines is used."
+  },
+  {
+   "key": "field_0x52",
+   "label": "Speaks Spell Chants",
+   "confidence": "confirmed",
+   "evidence": "0x330e11",
+   "notes": "Set on the story characters. The class has its own switch for the same thing."
+  },
+  {
+   "key": "aura",
+   "label": "Has Aura",
+   "confidence": "confirmed",
+   "evidence": "0x376bd7 -> 0x3448a0",
+   "notes": "Shows an aura around the character on the map."
+  },
+  {
+   "key": "aura_color",
+   "label": "Aura Color",
+   "confidence": "confirmed",
+   "evidence": "0x376bdd",
+   "notes": "Colour of the aura. Only used when Has Aura is on."
+  },
+  {
+   "key": "death_agony",
+   "label": "Dying Dialogue (Likely)",
+   "confidence": "likely",
+   "evidence": "0x2cfd00, table 0xd68160",
+   "notes": "First row of the dialogue this character has when dying. 0 = none."
+  }
+ ],
+ "armament": [
+  {
+   "key": "unused_passive_skill",
+   "label": "Passive Skill (second slot)",
+   "confidence": "confirmed",
+   "evidence": "0x3337d2, 0x33380b, 0x334682; item page 0x3f60ba -> 0x3f6190 call 0x2be350; 16-bit readers 0x46d58f, 0x4cd7fc, 0x5159c4, 0x5165b7 (byte 0x48 free in all 761 rows)",
+   "notes": "The game still checks this skill as well as Battle Ability, so one item can carry two. No stock item uses it. Tested in game 2026-12-14: any value crashes the item page when it switches to the skills/effects tab. The item page (0x3F604D) shows this slot in the Battle Ability box but sets its icon with 0x2BE350, the skill-list row setter, which looks up child parts (icon, learn_badge, rankup_badge, text_skill_lv_up_lv, text_skill_lv_up, text_skill_lv_max) and uses them without a null check. Battle Ability sets the same icon as a plain picture (0x2698B0). The page shows only this slot when both are set. Editor fix (2026-12-14): the Equipment second granted skill bug fix (loader module equipment_second_skill.c plus a copied spot in pt_item_info) draws Battle Ability normally and shows this skill beside it; it turns on when a project uses this slot. Widened 2026-12-14: with the Second granted skill switch (Integrated mods > Equipment Mods) the loader turns the game's twelve byte reads of +0x47 into word reads, so bytes 0x47-0x48 hold any skill number. Equipment grants support and automatic skills (separate switch, [EquipmentSkills]) also feeds Support/Automatic/Passive item skills without a rank category into the passive-stat tables (relays 0x389B5D, 0x38AD27, 0x38BA1E), the Automatic list (0x44C404) and the family tier check 0x331750 (9 call sites); same tier group = same family +0x58 or exclusion group +0x0D, highest wins. Not yet checked in game.",
+   "size": 2
+  },
+  {
+   "key": "exceed_range",
+   "label": "Can Exceed Maximum Range",
+   "confidence": "confirmed",
+   "evidence": "0x3d0682",
+   "notes": "The weapon can hit beyond its maximum range when the shot allows it. Set on bows."
+  },
+  {
+   "key": "resist_earth_element",
+   "label": "Resist Earth Element",
+   "confidence": "confirmed",
+   "evidence": "0x38c220, table 0x689ba8",
+   "notes": "Reduces Earth damage. It only counts when the wearer's own element is weak or strong against Earth; otherwise it does nothing."
+  },
+  {
+   "key": "resist_lightning_element",
+   "label": "Resist Lightning Element",
+   "confidence": "confirmed",
+   "evidence": "0x38c220, table 0x689ba8",
+   "notes": "Reduces Lightning damage. It only counts when the wearer's own element is weak or strong against Lightning; otherwise it does nothing."
+  },
+  {
+   "key": "resist_water_element",
+   "label": "Resist Water Element",
+   "confidence": "confirmed",
+   "evidence": "0x38c220, table 0x689ba8",
+   "notes": "Reduces Water damage. It only counts when the wearer's own element is weak or strong against Water; otherwise it does nothing."
+  },
+  {
+   "key": "resist_fire_element",
+   "label": "Resist Fire Element",
+   "confidence": "confirmed",
+   "evidence": "0x38c220, table 0x689ba8",
+   "notes": "Reduces Fire damage. It only counts when the wearer's own element is weak or strong against Fire; otherwise it does nothing."
+  },
+  {
+   "key": "resist_ice_element",
+   "label": "Resist Ice Element",
+   "confidence": "confirmed",
+   "evidence": "0x38c220, table 0x689ba8",
+   "notes": "Reduces Ice damage. It only counts when the wearer's own element is weak or strong against Ice; otherwise it does nothing."
+  },
+  {
+   "key": "resist_air_element",
+   "label": "Resist Air Element",
+   "confidence": "confirmed",
+   "evidence": "0x38c220, table 0x689ba8",
+   "notes": "Reduces Air damage. It only counts when the wearer's own element is weak or strong against Air; otherwise it does nothing."
+  },
+  {
+   "key": "resist_dark_element",
+   "label": "Resist Dark Element",
+   "confidence": "confirmed",
+   "evidence": "0x38c220, table 0x689ba8",
+   "notes": "Reduces Dark damage. It only counts when the wearer's own element is weak or strong against Dark; otherwise it does nothing."
+  },
+  {
+   "key": "resist_light_element",
+   "label": "Resist Light Element",
+   "confidence": "confirmed",
+   "evidence": "0x38c220, table 0x689ba8",
+   "notes": "Reduces Light damage. It only counts when the wearer's own element is weak or strong against Light; otherwise it does nothing."
+  },
+  {
+   "key": "arc_throw_flags",
+   "label": "Throw Arc (Likely)",
+   "confidence": "likely",
+   "evidence": "0x3a723c",
+   "notes": "Flight arc used for thrown weapons. Only the Throwing Dagger sets it."
+  },
+  {
+   "key": "equip_drop_chance",
+   "label": "Equip Drop Chance (out of 255)",
+   "confidence": "confirmed",
+   "evidence": "0x39fb2a",
+   "notes": "Chance that a defeated enemy drops this equipped item: 255 = always, 128 = about half, 0 = never."
+  },
+  {
+   "key": "ai_cost",
+   "label": "AI Use Cost (Likely)",
+   "confidence": "likely",
+   "evidence": "0x336449 -> 0x3ca05f",
+   "notes": "Goes into the score the AI gives to using this item."
+  },
+  {
+   "key": "level_sync_group",
+   "label": "Level Sync Group",
+   "confidence": "confirmed",
+   "evidence": "0x3785af, 0x3787b9",
+   "notes": "Picks the curve that scales this equipment when its level is lowered or raised."
+  }
+ ],
+ "commodity": [
+  {
+   "key": "use_type_range",
+   "label": "Use the Item Type's Range",
+   "confidence": "confirmed",
+   "evidence": "0x336708",
+   "notes": "Yes = the range comes from the item type instead of the effect. Set on leaves, seeds and salves."
+  },
+  {
+   "key": "ai_cost",
+   "label": "AI Use Cost (Likely)",
+   "confidence": "likely",
+   "evidence": "0x336488 -> 0x3ca05f",
+   "notes": "Goes into the score the AI gives to using this item."
+  },
+  {
+   "key": "restrict_use_to_battle_id",
+   "label": "Drops Only After Clearing Battle ID (Likely)",
+   "confidence": "likely",
+   "evidence": "0x39ff2a, battle record 0xe71e60",
+   "notes": "Enemies only drop the item once that battle is in the record of completed battles. Used by the four necromancy story items."
+  },
+  {
+   "key": "delay_to_target_s_turn",
+   "label": "Kept in Special Item List (Partially understood)",
+   "confidence": "partial",
+   "evidence": "0x3bc41a",
+   "notes": "Only Blessing Stone and Hallowing Stone set it. One kind of carried-item list keeps only items with this set; which list is still open."
+  }
+ ],
+ "skill": [
+  {
+   "key": "sp_cost",
+   "offset": 8,
+   "size": 2,
+   "type": "uint",
+   "label": "Skill point cost",
+   "confidence": "confirmed",
+   "evidence": "checked in game (PSP Knockback I–IV 120/330/500/650)",
+   "notes": "Skill points needed to learn this skill.",
+   "new": true,
+   "group": "Skill data",
+   "after": "linked_effect"
+  },
+  {
+   "key": "required_skill",
+   "offset": 10,
+   "size": 2,
+   "type": "uint",
+   "label": "Requires skill (previous tier)",
+   "confidence": "confirmed",
+   "evidence": "Poisonproof needs Resist Poison; Knockback II needs I",
+   "notes": "The skill that must be learned first. None (0) means no requirement.",
+   "new": true,
+   "ref": "skill",
+   "group": "Skill data",
+   "after": "sp_cost"
+  },
+  {
+   "key": "resist_flag",
+   "offset": 85,
+   "size": 1,
+   "type": "enum",
+   "label": "Resist skill (flag 1)",
+   "confidence": "confirmed",
+   "evidence": "set on the resist rows",
+   "notes": "Set on the resist skills. Zeroed for the tiered PSP rows. What the game does with it is not traced yet, so test changes in game.",
+   "new": true,
+   "options": [
+    [
+     0,
+     "No"
+    ],
+    [
+     1,
+     "Yes"
+    ]
+   ],
+   "group": "Skill data",
+   "after": "required_skill"
+  },
+  {
+   "key": "resist_not_learned",
+   "offset": 94,
+   "size": 1,
+   "type": "enum",
+   "label": "Resist skill (flag 2): not learned at level-up",
+   "confidence": "confirmed",
+   "evidence": "0x43f38e",
+   "notes": "Level-up learning skips skills with this set. Set on resist skills, which are learned another way.",
+   "new": true,
+   "options": [
+    [
+     0,
+     "No"
+    ],
+    [
+     1,
+     "Yes"
+    ]
+   ],
+   "group": "Skill data",
+   "after": "resist_flag"
+  },
+  {
+   "key": "weapon_type",
+   "offset": 6,
+   "size": 1,
+   "type": "uint",
+   "label": "Weapon type linked to this skill (Likely)",
+   "confidence": "likely",
+   "evidence": "0x466276, 0x4673b6, 0x423071",
+   "notes": "Set only on the 17 weapon skills (values 22–37). The game finds a skill by this value and compares it with an effect's +0x02. A wrong value can tie the skill to the wrong weapon.",
+   "new": true,
+   "group": "Skill data",
+   "after": "resist_not_learned"
+  },
+  {
+   "key": "weapon_category",
+   "offset": 7,
+   "size": 1,
+   "type": "uint",
+   "label": "Weapon category",
+   "confidence": "confirmed",
+   "evidence": "0x4482ab, 0x4477fc",
+   "notes": "Selects the rank category shared by skills. Stock weapon proficiencies use this field. Mods also use it for ranked skills such as Loremaster and Augment.",
+   "new": true,
+   "group": "Skill data",
+   "after": "weapon_type"
+  },
+  {
+   "key": "status_icon",
+   "offset": 96,
+   "size": 1,
+   "type": "uint",
+   "label": "Status icon (Likely)",
+   "confidence": "likely",
+   "evidence": "0x3f62bb, 0x46d5ef, 0x4cd851, 0x515a24, 0x516627",
+   "notes": "Set on 86–89 (96–99) and 423–426 (100–103). Which icon each number shows is not confirmed.",
+   "new": true,
+   "group": "Skill data",
+   "after": "weapon_category"
+  },
+  {
+   "key": "status_icon_2",
+   "offset": 100,
+   "size": 1,
+   "type": "uint",
+   "label": "Second status icon (Likely)",
+   "confidence": "likely",
+   "evidence": "same readers as +0x60",
+   "notes": "Used when Status icon is 0. Set on 181–186 (104–115). Which icon each number shows is not confirmed.",
+   "new": true,
+   "group": "Skill data",
+   "after": "status_icon"
+  },
+  {
+   "key": "name_text_number",
+   "offset": 90,
+   "size": 2,
+   "type": "uint",
+   "label": "Name and help text number",
+   "confidence": "confirmed",
+   "evidence": "equals the row number on every used row",
+   "notes": "The skill's name and help text number. Equals the row number on every stock row; changing it shows another skill's name and help text.",
+   "new": true,
+   "group": "Skill data",
+   "after": "status_icon_2"
+  },
+  {
+   "key": "skill_number",
+   "offset": 92,
+   "size": 2,
+   "type": "uint",
+   "label": "Skill number",
+   "confidence": "confirmed",
+   "evidence": "equals the row number",
+   "notes": "Equals the row number on every stock row. The save editor also finds help text through it.",
+   "new": true,
+   "group": "Skill data",
+   "after": "name_text_number"
+  }
+ ]
+}
