@@ -16,6 +16,7 @@ import {
   SaveData, UNIT, STATS, EDITABLE_PARTS, SLOT_NAMES, SLOT_TYPES, INVENTORY,
   NAMED_BASE, CUSTOM_BASE, MAX_STOCK, SNAPSHOT, WARREN, CHAOS_FRAME, UNLOCKS,
 } from './saveformat.js';
+import { isStockEntry, STOCK_COUNTS } from './stockgame.js';
 
 const API = { 'X-TOR-Editor': '1' };
 const $ = (id) => document.getElementById(id);
@@ -30,6 +31,9 @@ const state = {
   relics: new Set(), relicBonus: 0, // relic equipment ids; bonus for a brand-new relic copy
   shownRows: new Map(),  // `${slot}:skill|spell` -> loadout rows shown (see slotRows)
   warnedUnknown: false,  // the "IDs the installed game doesn't have" save warning was accepted
+  saveModded: false,     // the open save holds something from a mod (see modsInSave)
+  gameModded: false,     // the installed game has mod options to offer
+  showMods: false,       // mod options asked for on a save without mods
 };
 
 // ---------------------------------------------------------------- helpers
@@ -424,8 +428,8 @@ function classIconFor(u) {
 function classOptions(u) {
   let opts;
   try { opts = T().classOptionsFor(u.template, u.cls); } catch { opts = null; }
-  if (!opts) return state.lists.classes;
-  return opts.filter((o) => o.id).map((o) => ({ ...o, name: /^unknown$/i.test(o.name) || !o.name ? className(o.id) : o.name }));
+  if (!opts) return offeredList('class', state.lists.classes);
+  return offeredList('class', opts).filter((o) => o.id).map((o) => ({ ...o, name: /^unknown$/i.test(o.name) || !o.name ? className(o.id) : o.name }));
 }
 /** Element icons from the game's org_icon sheet (element 1-8 = Air ... Dark). */
 let orgIcons = null;
@@ -524,6 +528,39 @@ function croppedSprite(f, scale) {
   c.style.width = `${Math.round(w * scale)}px`;
   c.style.height = `${Math.round(hgt * scale)}px`;
   return c;
+}
+
+// ---------------------------------------------------------------- stock saves and mods
+// A save without mods only shows what the unmodded game has: no slots 5–8, and no
+// items, classes, skills or finishing moves added to the installed game by a project.
+// A save that holds something from a mod shows everything.
+const modView = () => state.saveModded || state.showMods;
+const offered = (kind, id) => !id || modView() || isStockEntry(kind, id);
+const offeredList = (kind, list) => (modView() ? list : list.filter((o) => offered(kind, o.id)));
+/** Does the installed game have something the unmodded game doesn't, that this page would offer? */
+function gameHasMods() {
+  if (state.expandedLoadout) return true;
+  const arms = state.armsType.map((_, id) => ({ id })).filter(({ id }) => T().armsName(id));
+  const items = T().lists.commodity.filter(({ id }) => id >= 1000 && T().commodityName(id - 1000));
+  return [['item', arms], ['item', items], ['class', T().lists.class], ['skill', T().lists.skill], ['effect', T().lists.finisher]]
+    .some(([kind, list]) => list.some((o) => o.id && !isStockEntry(kind, o.id)));
+}
+/** Does the save hold anything only a mod puts there? */
+function modsInSave(d) {
+  if (d.blocks.mods.length || d.blocks.other || (d.knownLayout && d.editorBattlesDone())) return true;
+  for (const u of d.units()) {
+    if (u.slot >= UNIT.usable) continue;
+    if (u.hasExpandedLoadout || u.template >= STOCK_COUNTS.unitTemplate || !isStockEntry('class', u.cls)) return true;
+    if (u.equipment.some((id) => id && id < 1000 && !isStockEntry('item', id))) return true;
+    if ([...u.items, ...u.equippedSpells()].some((id) => id && !isStockEntry('item', id))) return true;
+    if ([0, 1, 2, 3].some((k) => u.skill(k).id >= STOCK_COUNTS.skill)) return true;
+    if (u.finishers.some((id) => id >= STOCK_COUNTS.effect) || u.learnedFrom(STOCK_COUNTS.skill).length) return true;
+  }
+  if (!d.knownLayout && !d.blocks.normal) return false; // a battle save keeps its inventory in the same place
+  for (let c = STOCK_COUNTS.commodity; c < INVENTORY.itemsCount; c++) if (d.itemStock(1000 + c)) return true;
+  for (let id = 1; id < INVENTORY.armsCount; id++) if (!isStockEntry('item', id) && d.armsStock(id)) return true;
+  for (let i = 0; i < INVENTORY.customCount; i++) if (d.customOwned(i) && !isStockEntry('item', d.customBase(i))) return true;
+  return false;
 }
 
 // ---------------------------------------------------------------- names
@@ -671,7 +708,7 @@ function tipFor(kind, id) {
 function commodityList(test) {
   const t = T().tables.commodity;
   const out = [];
-  for (let i = 1; i < t.count; i++) {
+  for (let i = 0; i < t.count; i++) { // row 0 is a real item (Mend Leaf)
     const row = t.row(i);
     if (!test(row[2])) continue;
     const name = T().commodityName(i);
@@ -721,6 +758,7 @@ async function boot() {
       skills: state.tables.lists.skill.map((o) => ({ id: o.id, name: o.id ? o.name : '— empty —' })),
       finishers: state.tables.lists.finisher.map((o) => ({ id: o.id, name: o.id ? o.name : '— empty —' })),
     };
+    state.gameModded = gameHasMods();
     // portraits are FileTable directory 30 (object/<name>NN.dat); the save stores the id
     const { bytes: table } = await source.read('FileTable.bin');
     const portraits = readFileRegistry(table).filter((e) => e.directory === 30);
@@ -780,6 +818,7 @@ async function openSave(name) {
   const res = await api('/slot?' + new URLSearchParams({profile, name}));
   const bytes = new Uint8Array(await res.arrayBuffer());
   if (state.profile !== profile || $('save-select').value !== name) return;
+  if (name !== state.name) state.showMods = false;
   state.name = name;
   state.sha = res.headers.get('X-Save-Sha256');
   state.original = bytes.slice();
@@ -792,10 +831,14 @@ async function openSave(name) {
   const d = state.data;
   const summary = d.knownLayout
     ? `Opened ${name}: ${d.unitCount()} units, ${fmt(d.goth)} Goth.`
-    : `Opened ${name}. This layout has ${fmt(d.bytes.length)} bytes. Unit edits are available. Inventory editing is disabled.`;
+    : `Opened ${name}: ${d.unitCount()} units, ${fmt(d.goth)} Goth. ${LIMITED[d.limitedBy]}`;
   const restriction = writeRestriction();
-  status(restriction ? summary + ' ' + restriction : summary, !d.knownLayout || !!restriction);
+  status(restriction ? summary + ' ' + restriction : summary, d.limitedBy === 'unknown' || !!restriction);
 }
+const LIMITED = {
+  battle: 'This save was made during a battle, so the inventory and progress can’t be edited.',
+  unknown: 'This save has extra data this editor doesn’t know, so the inventory and progress can’t be edited.',
+};
 
 // ---------------------------------------------------------------- rendering
 function render() {
@@ -891,7 +934,7 @@ function equipmentOptions(u, k, current) {
   for (const w of d.units()) for (const e of w.equipment) if (e > 0 && e < 1000) worn.set(e, (worn.get(e) ?? 0) + 1);
   const plain = [];
   for (let id = 1; id < state.armsType.length; id++) {
-    if (id === current || !fits(id) || isRelic(id)) continue; // relics are only equipped as their own copies
+    if (id === current || !fits(id) || isRelic(id) || !offered('item', id)) continue; // relics are only equipped as their own copies
     const name = T().armsName(id);
     if (!name) continue;
     // every piece is offered; ones with a spare come first
@@ -950,7 +993,7 @@ function slotRows(u, kind) {
   return rows;
 }
 function addSlotButton(u, kind, rows) {
-  if (!state.expandedLoadout || !u.canExpandLoadout || rows >= UNIT.expandedSlotCount) return null;
+  if (!modView() || !state.expandedLoadout || !u.canExpandLoadout || rows >= UNIT.expandedSlotCount) return null;
   return h('button', { type: 'button', class: 'add-slot', tip: 'Adds one more slot (up to 8). Nothing is written to the save until you pick something in it.',
     onclick: () => { state.shownRows.set(`${u.slot}:${kind}`, rows + 1); renderUnit(); } },
   kind === 'skill' ? '+ Add skill slot' : '+ Add spell slot');
@@ -968,8 +1011,8 @@ function carriedCard(u) {
   const spells = u.equippedSpells(rows), items = u.items;
   return h('div', { class: 'card' }, h('h3', {}, 'Items and spells'),
     h('div', { class: 'grid2' },
-      ...items.flatMap((id, k) => [h('label', {}, `Item ${k + 1}`), iconSelect(state.lists.items, id, (v) => { u.setItem(k, v); markDirty(); renderUnit(); }, itemIconFor, 'item')]),
-      ...spells.flatMap((id, k) => [slotLabel('Spell', k), iconSelect(state.lists.spells, id, (v) => { u.setSpell(k, v); markDirty(); renderRoster(); renderUnit(); }, spellIconFor, 'item')])),
+      ...items.flatMap((id, k) => [h('label', {}, `Item ${k + 1}`), iconSelect(offeredList('item', state.lists.items), id, (v) => { u.setItem(k, v); markDirty(); renderUnit(); }, itemIconFor, 'item')]),
+      ...spells.flatMap((id, k) => [slotLabel('Spell', k), iconSelect(offeredList('item', state.lists.spells), id, (v) => { u.setSpell(k, v); markDirty(); renderRoster(); renderUnit(); }, spellIconFor, 'item')])),
     // one note is enough: the Skills card carries it when both cards show slots 5–8
     addSlotButton(u, 'spell', rows), slotRows(u, 'skill') > UNIT.skillCount ? null : extraSlotNote(rows));
 }
@@ -980,10 +1023,11 @@ function carriedCard(u) {
 function skillsCard(u) {
   const current = new Set(u.skillSet('kept'));
   const unlocked = new Set(u.skillSet('learned'));
+  const skills = offeredList('skill', state.lists.skills);
   const options = [{ id: 0, name: '— empty —' },
-    ...state.lists.skills.filter((o) => o.id && current.has(o.id)).map((o) => ({ ...o, group: 'Current class skills' })),
-    ...state.lists.skills.filter((o) => o.id && !current.has(o.id) && unlocked.has(o.id)).map((o) => ({ ...o, group: 'Unlocked by level (other classes)' })),
-    ...state.lists.skills.filter((o) => o.id && !current.has(o.id) && !unlocked.has(o.id)).map((o) => ({ ...o, group: 'Other skills' }))];
+    ...skills.filter((o) => o.id && current.has(o.id)).map((o) => ({ ...o, group: 'Current class skills' })),
+    ...skills.filter((o) => o.id && !current.has(o.id) && unlocked.has(o.id)).map((o) => ({ ...o, group: 'Unlocked by level (other classes)' })),
+    ...skills.filter((o) => o.id && !current.has(o.id) && !unlocked.has(o.id)).map((o) => ({ ...o, group: 'Other skills' }))];
   const rows = [], count = slotRows(u, 'skill'), numbered = count > UNIT.skillCount;
   for (let k = 0; k < count; k++) {
     const sk = u.skill(k);
@@ -995,9 +1039,9 @@ function skillsCard(u) {
   }
   const fin = u.finishers;
   const finRows = fin.map((id, k) => h('tr', {},
-    h('td', { colSpan: 2 }, iconSelect(state.lists.finishers, id, (v) => { u.setFinisher(k, v); markDirty(); renderUnit(); }, effectIconFor, 'effect'))));
+    h('td', { colSpan: 2 }, iconSelect(offeredList('effect', state.lists.finishers), id, (v) => { u.setFinisher(k, v); markDirty(); renderUnit(); }, effectIconFor, 'effect'))));
   return h('div', { class: 'card' }, h('h3', {}, 'Skills'),
-    state.expandedLoadout && !u.canExpandLoadout
+    modView() && state.expandedLoadout && !u.canExpandLoadout
       ? h('p', { class: 'note' }, 'Existing data in this unit’s reserved loadout fields prevents editing slots 5–8.') : null,
     h('table', {}, h('thead', {}, h('tr', {}, numbered ? h('th', { class: 'slot-num' }, '#') : null, h('th', {}, 'Equipped skill'), h('th', { class: 'num' }, 'Rank'))), h('tbody', {}, rows)),
     addSlotButton(u, 'skill', count), extraSlotNote(count),
@@ -1241,7 +1285,7 @@ function renderInventory() {
     d.knownLayout ? h('p', { class: 'note' }, 'Union Level caps unit levels (max 50). Shop level 15 opens every shop item the story would; other unlocks (recipes, recruits) still apply. Check in game after changing.') : null);
   if (!d.knownLayout) {
     pane.replaceChildren(h('div', { class: 'inv' }, general,
-      h('div', { class: 'card' }, h('h3', {}, 'Inventory'), h('p', { class: 'muted' }, 'This save has a different layout, so stock editing is turned off to keep it safe.'))));
+      h('div', { class: 'card' }, h('h3', {}, 'Inventory'), h('p', { class: 'muted' }, LIMITED[d.limitedBy]))));
     return;
   }
   const filter = state.invFilter.toLowerCase();
@@ -1270,7 +1314,7 @@ function renderInventory() {
     return h('div', { class: 'list' }, h('table', {}, h('tbody', {}, rows.length ? rows : h('tr', {}, h('td', { class: 'muted' }, 'Nothing matches.')))));
   };
   // ---- relic copies
-  const relicOptions = [{ id: 0, name: '— choose a relic —' }, ...[...state.relics].map((id) => ({ id, name: T().armsName(id) || `Equipment ${id}` })).sort((a, b) => a.name.localeCompare(b.name))];
+  const relicOptions = [{ id: 0, name: '— choose a relic —' }, ...[...state.relics].filter((id) => offered('item', id)).map((id) => ({ id, name: T().armsName(id) || `Equipment ${id}` })).sort((a, b) => a.name.localeCompare(b.name))];
   let pick = 0;
   const relicRows = [];
   for (let i = 0; i < INVENTORY.customCount; i++) {
@@ -1295,11 +1339,11 @@ function renderInventory() {
       'A new copy duplicates an owned copy of the same relic when there is one, like a duplicate drop; otherwise every bonus is set to the bonus value. ',
       'The game upgrades a relic by combining two copies. Relics never use the stock counts, so stock edits for relics are blocked.'));
   const arms = [];
-  for (let id = 1; id < state.armsType.length; id++) { const name = T().armsName(id); if (name) arms.push({ id, name }); }
+  for (let id = 1; id < Math.min(state.armsType.length, INVENTORY.armsCount); id++) { const name = T().armsName(id); if (name && offered('item', id)) arms.push({ id, name }); }
   arms.sort((a, b) => a.name.localeCompare(b.name));
   const items = [];
   const ct = T().tables.commodity;
-  for (let i = 1; i < Math.min(ct.count, INVENTORY.itemsCount); i++) { const name = T().commodityName(i); if (name) items.push({ id: 1000 + i, name }); }
+  for (let i = 0; i < Math.min(ct.count, INVENTORY.itemsCount); i++) { const name = T().commodityName(i); if (name && offered('item', 1000 + i)) items.push({ id: 1000 + i, name }); }
   items.sort((a, b) => a.name.localeCompare(b.name));
   const tools = h('div', { class: 'tools' },
     h('input', { type: 'search', placeholder: 'Filter by name…', value: state.invFilter,
@@ -1506,7 +1550,7 @@ function compatReport(d) {
     const past = u.learnedFrom(t.skill.count);
     if (past.length) learned.push(`${who}: ${past.length} skill${past.length > 1 ? 's' : ''} (${past.slice(0, 6).join(', ')}${past.length > 6 ? '…' : ''})`);
   }
-  if (d.knownLayout) {
+  if (d.knownLayout || d.blocks.normal) {
     // one line per kind: saves from ChatGPT's modded copies hold ~90 extra item types
     const items = [], arms = [], relics = [];
     for (let c = t.commodity.count; c < INVENTORY.itemsCount; c++) if (d.itemStock(1000 + c)) items.push(1000 + c);
@@ -1516,7 +1560,7 @@ function compatReport(d) {
     if (arms.length) add('Inventory', `${plural(arms.length, 'equipment type')} in stock: ${idRanges(arms)}`);
     if (relics.length) add('Inventory', `${plural(relics.length, 'relic copy', 'relic copies')} of equipment ${idRanges(relics)}`);
   }
-  return { extra: d.extraSlotUnits(), unknown, learned, battles: d.knownLayout ? d.editorBattlesDone() : 0 };
+  return { mods: d.blocks.mods, extra: d.extraSlotUnits(), unknown, learned, battles: d.knownLayout ? d.editorBattlesDone() : 0 };
 }
 const plural = (n, word, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
 /** "1732–1824, 1900" from a list of ids. */
@@ -1532,17 +1576,27 @@ function idRanges(ids) {
 }
 /** The bar under the tabs: shown only when the save has something worth knowing. */
 function renderCompat() {
+  state.saveModded = !!state.data && !!state.tables && modsInSave(state.data);
   const bar = $('compat');
   const r = state.data && state.tables ? compatReport(state.data) : null;
-  if (!r || !(r.extra.length || r.unknown.length || r.learned.length)) { bar.replaceChildren(); return; }
+  if (!r || !(r.mods.length || r.extra.length || r.unknown.length || r.learned.length)) {
+    // a save without mods: nothing to say, except how to use the installed game's mods on it
+    bar.replaceChildren(...(r && state.gameModded && !state.saveModded ? [h('label', { class: 'compat-switch',
+      tip: 'This save has nothing from mods, so only the game’s own options are shown. Turn this on to use what your mods add.' },
+    h('input', { type: 'checkbox', checked: state.showMods, onchange: (e) => { state.showMods = e.target.checked; state.shownRows.clear(); render(); } }),
+    'Show options from installed mods')] : []));
+    return;
+  }
   bar.replaceChildren(...[h('span', { class: 'muted' }, 'This save:'),
+    ...r.mods.map((name) => h('span', { class: 'compat-chip', tip: `This save has data from ${name}. The editor keeps it as it is.` }, name)),
     r.extra.length ? h('span', { class: state.expandedLoadout ? 'compat-chip' : 'compat-chip warn', tip: EXTRA_SLOT_TIP },
       `Expanded slots: ${plural(r.extra.length, 'unit')}${state.expandedLoadout ? '' : ' (mod off in the installed game)'}`) : null,
     r.unknown.length ? h('span', { class: 'compat-chip bad', tip: 'Ids past the end of the installed game’s tables. Click Details for the list.' },
       `${plural(r.unknown.length, 'thing')} the installed game doesn’t have`) : null,
     r.learned.length ? h('span', { class: 'compat-chip warn', tip: 'Only an expanded skill table fills these.' },
       `Learned skills past the installed skill table: ${plural(r.learned.length, 'unit')}`) : null,
-    h('button', { type: 'button', onclick: showCompatDetails }, 'Details')].filter(Boolean));
+    r.extra.length || r.unknown.length || r.learned.length
+      ? h('button', { type: 'button', onclick: showCompatDetails }, 'Details') : null].filter(Boolean));
 }
 function showCompatDetails() {
   const r = compatReport(state.data);

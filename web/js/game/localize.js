@@ -24,6 +24,11 @@ export class LocalizeFile {
     this.index = new Map(); // key -> [table, row]
     this.tables.forEach((t, ti) => t?.rows.forEach((r, ri) => this.index.set(r.key, [ti, ri])));
     this.dirtyTables = new Set();
+    // This copy's own edits: key -> { bytes, prefix } (prefix: the text was added), or null (removed).
+    // Cutscenes and Stats & Values each keep a copy of the same file; on Save each
+    // applies only its own edits to the file as it is then (applyTo), so neither
+    // overwrites what the other saved since it loaded.
+    this.changes = new Map();
   }
 
   has(key) { return this.index.has(key); }
@@ -38,6 +43,7 @@ export class LocalizeFile {
     if (!at) throw new Error(`no text "${key}" in ${this.path}`);
     this.tables[at[0]].rows[at[1]].value = bytes;
     this.dirtyTables.add(at[0]);
+    this.changes.set(key, { bytes, prefix: this.changes.get(key)?.prefix ?? null });
   }
 
   /**
@@ -53,6 +59,7 @@ export class LocalizeFile {
     this.tables[ti].rows.push({ key, keyBytes, value: bytes, gender: empty, extra: empty });
     this.index.set(key, [ti, this.tables[ti].rows.length - 1]);
     this.dirtyTables.add(ti);
+    this.changes.set(key, { bytes, prefix: siblingPrefix });
   }
 
   /** Take back a text added with add() (undo); other texts are left alone. */
@@ -63,6 +70,23 @@ export class LocalizeFile {
     rows.splice(at[1], 1);
     this.index.delete(key);
     rows.forEach((r, ri) => this.index.set(r.key, [at[0], ri]));
+    this.dirtyTables.add(at[0]);
+    if (this.changes.get(key)?.prefix) this.changes.delete(key); // added here: nothing to write
+    else this.changes.set(key, null);
+  }
+
+  /**
+   * Put this copy's own edits into `file`, the same text file read again from
+   * disk, and return it. Texts other pages saved meanwhile stay as they are.
+   */
+  applyTo(file) {
+    for (const [key, change] of this.changes) {
+      if (change === null) file.remove(key);
+      else if (file.has(key)) file.set(key, change.bytes);
+      else if (change.prefix) file.add(key, change.bytes, change.prefix);
+      else console.warn(`${this.path}: "${key}" is no longer in the file; its edit was not saved`);
+    }
+    return file;
   }
 
   get dirty() { return this.dirtyTables.size > 0; }

@@ -12,16 +12,23 @@ export function projectArtOptions(kind,field,characters=[]){
 }
 export const customKey=character=>'custom:'+character.template;
 export function customLook(character){return {actor:character.actor,palette:character.palette,portraitPath:`object/${character.stem}00.dat`,owner:character.name};}
-export function characterDonor(character,docs){
+/**
+ * The unit a created character is copied from. With `near` (the battle they go into) it is
+ * their setup in the closest earlier battle, else in the first later one, so class, gear and
+ * skills chosen for them carry on; without it, or before their first battle, the first found.
+ */
+export function characterDonor(character,docs,near=null){
   const template=row=>new DataView(row.buffer,row.byteOffset,row.byteLength).getUint16(2,true);
-  const units=docs.flatMap(doc=>doc.units.map(unit=>({doc,unit}))),existing=units.find(x=>template(x.unit.row)===character.template);
+  const units=docs.flatMap(doc=>doc.units.map(unit=>({doc,unit}))),own=units.filter(x=>template(x.unit.row)===character.template);
+  const order=x=>x.doc.number??Infinity,before=near&&own.filter(x=>order(x)<=(near.number??Infinity)&&x.doc!==near).sort((a,b)=>order(b)-order(a))[0];
+  const existing=before??(near?own.filter(x=>x.doc!==near).sort((a,b)=>order(a)-order(b))[0]:null)??own[0];
   const donor=existing??units.find(x=>template(x.unit.row)===character.baseTemplate&&x.unit.row[6]===character.classId)??units.find(x=>template(x.unit.row)===character.baseTemplate);
   const doc=donor?.doc??docs.find(d=>Number.isInteger(d.number));
   if(!doc)throw new Error(`No battle file available for ${character.name}`);
   const row=donor?.unit.row.slice()??new Uint8Array(196);
   if(!donor){row[8]=1;row[0x94]=7;}
   new DataView(row.buffer,row.byteOffset,row.byteLength).setUint16(2,character.template,true);row[6]=character.classId;
-  return {doc,unit:{row,sprite:[character.actor,character.appearance],orig:null},label:character.name,custom:character};
+  return {doc,unit:{row,sprite:[character.actor,character.appearance],orig:null},label:character.name,custom:character,setup:existing?existing.doc:null};
 }
 export function customCastLook(character){return {character:character.template,portrait:character.appearance,sprite:character.actor,palette:character.palette,uses:0,donors:[],label:character.name,custom:character};}
 const portraits=new Map();

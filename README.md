@@ -1,6 +1,6 @@
 # TO:R Save Editor
 
-Version 2026.12.21
+Version 2026.12.27
 
 A free, unofficial save editor for Tactics Ogre: Reborn on Windows. It is the save editor built into the [TO:R Editor](https://github.com/ztousignant88/tor-reborn-editor) (**Files → Save Editor…**), packaged on its own: the same page and the same save handling.
 
@@ -65,10 +65,17 @@ their unique class has its own sprite (Denam as Lord). Everyone else uses the
 class sprite, or the template's when the class has none. Sprites may take a few seconds
 on first load. The portrait field displays the face for reference. The game chooses the portrait from the unit’s sprite.
 
+## Saves without mods
+
+A save without mods shows only what the unmodded game has. There is nothing to turn off.
+
+If your installed game has TO:R Editor mods, a save without mods still opens that way, with one extra line under the tabs: **Show options from installed mods**. Tick it to use what your mods add on that save (slots 5–8, and items, classes or skills added by a project). A save that already holds something from a mod shows everything from the start.
+
 ## Mods and the installed game
 
-- **Expanded spell and skill slots.** This TO:R Editor mod keeps spells and skills 5–8 in the unit. The save editor shows those slots when they hold something, tagged **extra**, and the roster marks the unit **slots 5–8**. When the TO:R Editor is installed beside the save editor (its `editor` folder next to `save-editor`) and the mod is on in the game, **+ Add spell slot** and **+ Add skill slot** add more. Otherwise the save editor treats the mod as off: filled slots still show and stay in the save, and the game ignores them until the mod is on again.
-- **This save**, under the tabs, appears when the open save has something worth knowing: units that use slots 5–8, ids past the end of the installed game's tables, and learned skills past the installed skill table. Such ids come from another project or another modded copy of the game that shares the save folder. **Details** lists them. Saving such a save asks first, and the editor keeps those ids as they are.
+- **Rivals of Valeria.** Saves made with this mod are fully editable. Its own data (rivals and their history) is kept as it is. **This save**, under the tabs, shows the mod's name.
+- **Expanded spell and skill slots.** This TO:R Editor mod keeps spells and skills 5–8 in the unit. The save editor shows those slots when they hold something, tagged **extra**, and the roster marks the unit **slots 5–8**. When the TO:R Editor is installed beside the save editor (its `editor` folder next to `save-editor`) and the mod is on in the game, **+ Add spell slot** and **+ Add skill slot** add more (on a save without mods, tick **Show options from installed mods** first). Otherwise the save editor treats the mod as off: filled slots still show and stay in the save, and the game ignores them until the mod is on again.
+- **This save**, under the tabs, appears when the open save has something worth knowing: data from a mod, units that use slots 5–8, ids past the end of the installed game's tables, and learned skills past the installed skill table. Such ids come from another project or another modded copy of the game that shares the save folder. **Details** lists those ids. Saving such a save asks first, and the editor keeps those ids as they are.
 - Names, classes and items come from the installed game's `Data` folder, so from whatever TO:R Editor project is applied to it now.
 
 ## Progression and unlocks
@@ -129,8 +136,14 @@ Equipment ids: below 1000 a normal piece; 2000+n a snapshot weapon (base row
 
 Relics: each copy is its own record, and the game upgrades a relic by combining two copies. Raising a relic's stock count gives a plain stack instead of copies, so the editor blocks it. The Inventory tab's Relics card adds copies (duplicating an owned copy of the same relic when there is one), sets a copy's bonuses, and removes unequipped copies. A "Fix stacked" button turns old relic stock into copies.
 
-Saves of another size (two of the user's are 384,196 bytes) get unit edits
-only. Inventory editing is off for them until that layout is mapped.
+The main block is a 64-byte header and a chain of blocks: u32 tag, u32 size, u32 check,
+u32 0, then `size` bytes padded to 4. Tag 0xFFFF with check 0xDEADBEEF ends it. A normal
+save always has the same eight blocks (tags 0, 1, 2, 4, 8, 9, 10, 12), which end at byte
+383,880; every offset above lies inside them. What follows decides what can be edited:
+
+- nothing, or blocks from Rivals of Valeria (`RVL1`, `RWH1`) or Rush Mode (`RPD1`): everything;
+- the game's own battle blocks (tags 3, 5, 6, 7, 11), in a save made during a battle: units, Goth and army name;
+- any other block (such as `EQX1`, 300 bytes, from another modded copy of the game): units, Goth and army name.
 
 ## Skills
 
@@ -162,7 +175,7 @@ Inventory → Snapshot weapons → **+ New snapshot weapon** (or click a weapon 
 - **Export** (unit header) saves the selected character to `<name>.torunit.json`: the whole 0x7B5-byte unit record (stats, class, skills, kept class levels, equipment) plus copies of the relic and snapshot weapon records it has equipped.
 - **Import unit…** (above the roster) reads such a file into the open save, either **as a new unit** (next free slot) or **replacing** the selected unit (whose plain gear goes back to stock).
 - Relic and snapshot equipment ids only mean something inside one save, so on import those records are re-created in free slots of the target save and the equipment is pointed at them. One that doesn't fit (all 5 snapshot slots of its type used, or no free relic slot) is unequipped and the status bar says so.
-- Saves with a different layout (384,196 bytes) import the unit without relics or snapshot weapons.
+- Saves whose inventory can’t be edited (see Save layout) import the unit without relics or snapshot weapons.
 - Checked on copies: exporting Bingham from save 15 and importing him into save 10 gave a byte-identical unit apart from the slot number and the four rebuilt equipment ids. Not yet checked in game.
 
 ## Equipping and stock

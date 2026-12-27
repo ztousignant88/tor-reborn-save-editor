@@ -69,6 +69,23 @@ export const source = {
       scope: res.headers.get('X-TOR-File-Scope'), revision: res.headers.get('X-TOR-File-Revision'),
       view: res.headers.get('X-TOR-Content-View') };
   },
+  /**
+   * The game's own version of a file the open project changed, or null when the file read
+   * normally is that version already (or its original can't be found).
+   */
+  async readBase(path) {
+    if (readApi !== '/api') return null;
+    try {
+      const res = await fetchRetry(`${readApi}/file-base?${q({ path })}`, { headers: HEADERS });
+      return res.status === 200 ? new Uint8Array(await res.arrayBuffer()) : null;
+    } catch { return null; }
+  },
+  /** Paths (relative to Data/) of the files the project, or without one the game folder, has a changed copy of. */
+  async changedPaths(project) {
+    const paths = project ? (await this.projects()).projects.find((p) => p.name === project)?.files ?? []
+      : (await this.backups()).map((f) => (typeof f === 'string' ? f : f.path ?? f.name));
+    return paths.map((p) => String(p).replace(/\\/g, '/'));
+  },
   async readBatch(dir, names) {
     const res = await check(await fetchRetry(`${readApi}/file-batch?${q({ dir, names: JSON.stringify(names) })}`, { headers: HEADERS }));
     const bytes = new Uint8Array(await res.arrayBuffer());

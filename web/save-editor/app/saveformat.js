@@ -4,6 +4,43 @@
 
 export const LAYOUT_SIZE = 383896;
 
+/**
+ * The main block is a header and a chain of blocks: u32 tag, u32 size, u32 check, u32 0,
+ * then `size` bytes padded to 4. Tag 0xFFFF ends it. Every normal save has the same eight
+ * blocks in the same places, and nothing after them. A save made during a battle has the
+ * battle's own blocks next. Mods add theirs after the game's: what comes before keeps its place.
+ */
+const CHAIN = { start: 64, header: 16, end: 0xFFFF, endCheck: 0xDEADBEEF };
+const GAME_BLOCKS = [[0, 317101], [1, 42459], [2, 23671], [4, 12], [8, 84], [9, 79], [10, 254], [12, 20]];
+const BATTLE_BLOCKS = new Set([3, 5, 6, 7, 11]);
+const blockTag = (text) => text.split('').reduce((tag, c, i) => tag | (c.charCodeAt(0) << (8 * i)), 0) >>> 0;
+/** Blocks added by mods this editor knows. It keeps them as they are. */
+const MOD_BLOCKS = new Map([
+  [blockTag('RVL1'), 'Rivals of Valeria'],
+  [blockTag('RWH1'), 'Rivals of Valeria'],
+  [blockTag('RPD1'), 'Rush Mode'],
+]);
+/** What follows the normal save in `view`: {normal, battle, mods, other}. normal is false when the chain isn't the game's. */
+function readBlocks(view) {
+  const out = { normal: false, battle: false, mods: [], other: false }, size = view.byteLength;
+  let at = CHAIN.start;
+  for (let n = 0; at + CHAIN.header <= size; n++) {
+    const tag = view.getUint32(at, true), length = view.getUint32(at + 4, true);
+    if (tag === CHAIN.end) {
+      out.normal = n >= GAME_BLOCKS.length && view.getUint32(at + 8, true) === CHAIN.endCheck && at + CHAIN.header === size;
+      return out;
+    }
+    if (n < GAME_BLOCKS.length) {
+      if (tag !== GAME_BLOCKS[n][0] || length !== GAME_BLOCKS[n][1]) return out;
+    } else if (MOD_BLOCKS.has(tag)) {
+      if (!out.mods.includes(MOD_BLOCKS.get(tag))) out.mods.push(MOD_BLOCKS.get(tag));
+    } else if (BATTLE_BLOCKS.has(tag)) out.battle = true;
+    else out.other = true;
+    at += CHAIN.header + Math.ceil(length / 4) * 4;
+  }
+  return out;
+}
+
 export const HEADER = {
   goth: 0x50,          // u32, Goth (30,000 at the start of a new game)
   armyName: 0x54,      // army/clan name, text
@@ -62,7 +99,7 @@ export const SLOT_TYPES = [
   (t) => t === 23, (t) => t === 24, (t) => t === 25, (t) => t === 27, (t) => t === 29,
 ];
 
-// Inventory (known layout only)
+// Inventory (known layout only; equipment ids past armsCount have no stock: item stock follows)
 export const INVENTORY = {
   arms: 0x32C83, armsCount: 761,         // u16 stock per equipment id
   items: 0x33275, itemsCount: 1000,      // u16 stock per item id - 1000
@@ -154,7 +191,15 @@ export class SaveData {
   constructor(bytes) {
     this.bytes = new Uint8Array(bytes);
     this.view = new DataView(this.bytes.buffer, this.bytes.byteOffset, this.bytes.byteLength);
-    this.knownLayout = this.bytes.length === LAYOUT_SIZE;
+    this.blocks = readBlocks(this.view);
+    const { normal, battle, other } = this.blocks;
+    // everything the editor changes sits in the game's own blocks, so known mod data after them is fine
+    this.knownLayout = this.bytes.length === LAYOUT_SIZE || (normal && !battle && !other);
+  }
+  /** Why only units and Goth can be edited: 'battle', 'unknown', or '' when everything can. */
+  get limitedBy() {
+    if (this.knownLayout) return '';
+    return this.blocks.normal && this.blocks.battle && !this.blocks.other ? 'battle' : 'unknown';
   }
   u8(o) { return this.bytes[o]; }
   u16(o) { return this.view.getUint16(o, true); }
@@ -243,7 +288,7 @@ export class SaveData {
   }
   /** Make sure stock covers every worn piece (a piece put on a unit counts as owned). */
   coverWorn(id) {
-    if (!this.knownLayout || !(id > 0 && id < 1000)) return;
+    if (!this.knownLayout || !(id > 0 && id < INVENTORY.armsCount)) return;
     const worn = this.wornCount(id);
     if (this.armsStock(id) < worn) this.setArmsStock(id, worn);
   }

@@ -61,6 +61,7 @@ main { display: grid; grid-template-rows: auto auto minmax(0, 1fr); min-height: 
 .compat { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 14px; border-bottom: 1px solid var(--line); background: var(--panel); font-size: 12px; }
 .compat:empty { padding: 0; border: 0; }
 .compat button { padding: 2px 10px; font-size: 12px; }
+.compat-switch { display: flex; align-items: center; gap: 6px; color: var(--muted); }
 .compat-chip { padding: 1px 8px; border: 1px solid var(--line-2); border-radius: 12px; }
 .compat-chip.warn { border-color: var(--accent); color: var(--accent); }
 .compat-chip.bad { border-color: var(--danger); color: var(--danger); }
